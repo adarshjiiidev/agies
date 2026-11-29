@@ -1,0 +1,16 @@
+repository: pentagi
+remote_url: https://github.com/adarshjiiidev/pentagi.git
+default_branch: main
+head_commit: cffed9485aa1cca70762cd08a57ac62a80406258
+head_describe: cffed94
+local_branches:
+  aegis-protected-baseline cffed94
+  main cffed94
+remote_branches:
+  origin cffed94
+  origin/main cffed94
+tags_count: 0
+tags_latest:
+worktree_status:
+worktree_clean: yes
+submodules:

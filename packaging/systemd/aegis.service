@@ -1,0 +1,19 @@
+[Unit]
+Description=AEGIS local-first personal AI operating platform
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/aegis-api
+Restart=on-failure
+Environment=AEGIS_HOST=127.0.0.1
+Environment=AEGIS_PORT=8765
+# NOT enabled at boot; user opts in. No raw docker socket. No external listener.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.aegis
+
+[Install]
+WantedBy=default.target

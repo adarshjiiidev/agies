@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "${AEGIS_PYTHON:-python3}" "$(dirname "$0")/../apps/cli/aegis_cli.py" "$@"

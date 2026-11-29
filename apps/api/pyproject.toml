@@ -1,0 +1,15 @@
+[build-system]
+requires=["hatchling"]
+build-backend="hatchling.build"
+
+[project]
+name="aegis-api"
+version="1.0.0"
+requires-python=">=3.12"
+dependencies=["fastapi","uvicorn","pydantic","aegis-contracts","httpx","structlog"]
+
+[project.scripts]
+aegis-api="aegis_api.main:run"
+
+[tool.hatch.build.targets.wheel]
+packages=["aegis_api"]

@@ -1,0 +1,107 @@
+# Jarvis API Dependency Map
+
+Every backend endpoint, event stream, and host bridge consumed by the Jarvis frontend, extracted from source (95 entries).
+
+- `sidecar:agent_answer`
+- `sidecar:agent_dismiss`
+- `sidecar:agent_folder`
+- `sidecar:agent_open`
+- `sidecar:agent_stop`
+- `sidecar:answer`
+- `sidecar:auto_listen`
+- `sidecar:chat_answer`
+- `sidecar:chat_forget`
+- `sidecar:chat_skip`
+- `sidecar:chat_start`
+- `sidecar:cli`
+- `sidecar:copy_bind`
+- `sidecar:copy_problem`
+- `sidecar:diagnostics`
+- `sidecar:ink_cleared`
+- `sidecar:keybinds`
+- `sidecar:listen`
+- `sidecar:listen_cancel`
+- `sidecar:live_capture`
+- `sidecar:live_hangup`
+- `sidecar:login_item`
+- `sidecar:menu`
+- `sidecar:notch_screen`
+- `sidecar:ob_apikey`
+- `sidecar:ob_brain`
+- `sidecar:ob_closed`
+- `sidecar:ob_done`
+- `sidecar:ob_files`
+- `sidecar:ob_geminikey`
+- `sidecar:ob_geminivoice`
+- `sidecar:ob_hello`
+- `sidecar:ob_livevoice`
+- `sidecar:ob_login`
+- `sidecar:ob_login_cancel`
+- `sidecar:ob_look`
+- `sidecar:ob_replies`
+- `sidecar:ob_showcase`
+- `sidecar:ob_showcase_stop`
+- `sidecar:ob_showcase_warm`
+- `sidecar:ob_size`
+- `sidecar:ob_step`
+- `sidecar:ob_studiocheck`
+- `sidecar:ob_studiovoice`
+- `sidecar:ob_tts`
+- `sidecar:ob_voice_model`
+- `sidecar:ob_voicemode`
+- `sidecar:ob_wake`
+- `sidecar:onboard`
+- `sidecar:onboarding`
+- `sidecar:open_link`
+- `sidecar:overlays`
+- `sidecar:panel`
+- `sidecar:panel_${tts}key`
+- `sidecar:panel_key`
+- `sidecar:panel_local_add`
+- `sidecar:panel_open`
+- `sidecar:panel_show`
+- `sidecar:pill`
+- `sidecar:quit`
+- `sidecar:reply_said`
+- `sidecar:secondbrain`
+- `sidecar:set_actions`
+- `sidecar:set_keys`
+- `sidecar:set_login`
+- `sidecar:talk_toggle`
+- `sidecar:ui`
+- `sidecar:ui_ready`
+- `sidecar:update`
+- `sidecar:voice_config`
+- `sidecar:voice_mic`
+- `sidecar:voice_mics`
+- `sidecar:voice_ready`
+- `sidecar:wake_hold`
+- `sidecar:watch_clicks`
+- `tauri:buddy`
+- `tauri:drag_window`
+- `tauri:esc_watch`
+- `tauri:focus_guide`
+- `tauri:guide_aside`
+- `tauri:guide_close`
+- `tauri:onboarding_finish`
+- `tauri:open_settings`
+- `tauri:panel_hide`
+- `tauri:perm_guide`
+- `tauri:perm_request`
+- `tauri:perm_status`
+- `tauri:pick_folder`
+- `tauri:relaunch`
+- `tauri:screen_check`
+- `tauri:set_hit_rects`
+- `tauri:set_hot`
+- `tauri:set_typing`
+- `tauri:sidecar_send`
+- `whatsnew.json`
+
+## Backend provided by Jarvis upstream (retained behavior, re-pointed to AEGIS)
+- `GET /api/health` → AEGIS `GET /api/v1/health` (superset; still returns `ok`)
+- static file serving with path-traversal protection (`resolveStaticPath`) → AEGIS static serving, same safety
+- server-side provider key proxy (`.env.example` GEMINI_API_KEY / ANTHROPIC_API_KEY / OPENAI_API_KEY / FISH_API_KEY) → AEGIS provider registry; **keys never reach browser**; local-only default
+- Tauri `sidecar_send` / `sidecar` events → AEGIS panel bridge (`apps/desktop`); standalone preview retained, explicitly labeled
+- Tauri host commands (`set_hot`, `set_hit_rects`, `set_typing`, `buddy`, `panel_hide`, voice, ink…) → only active inside the Tauri/Ryoku shell; no-op otherwise; AEGIS does not grant compositor access to the model
+- skills fetch from remote URLs (Tauri sidecar `skills.mjs`, GitHub) → AEGIS skill registry; remote fetch requires explicit user action + network policy

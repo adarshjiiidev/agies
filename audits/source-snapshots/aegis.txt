@@ -1,0 +1,16 @@
+repository: aegis
+remote_url: https://github.com/adarshjiiidev/Aegis.git
+default_branch: main
+head_commit: 00786500c319d92d3b57cac8c12ae5f8e2f01925
+head_describe: 0078650
+local_branches:
+  aegis-protected-baseline 0078650
+  main 0078650
+remote_branches:
+  origin 0078650
+  origin/main 0078650
+tags_count: 0
+tags_latest:
+worktree_status:
+worktree_clean: yes
+submodules:

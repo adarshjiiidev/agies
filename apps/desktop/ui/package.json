@@ -1,0 +1,14 @@
+{
+  "name": "jarvis-workspace",
+  "version": "0.9.0",
+  "private": true,
+  "description": "Jarvis desktop companion showcase and slide deck server",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.ts",
+    "start": "node server.ts",
+    "build": "node --check server.ts && node --check server-logic.mjs",
+    "lint": "node --check server.ts && node --check server-logic.mjs",
+    "test": "node --test server-logic.test.mjs"
+  }
+}

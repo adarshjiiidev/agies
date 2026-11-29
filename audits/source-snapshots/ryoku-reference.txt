@@ -1,0 +1,32 @@
+repository: ryoku-reference
+remote_url: https://github.com/Ryoku-dev/ryoku
+default_branch: main
+head_commit: 0bf11741b22f69f22ad2733025671c7d0a5e1a47
+head_describe: v1.1.0
+local_branches:
+  aegis-protected-baseline 0bf11741b
+  main 0bf11741b
+remote_branches:
+  origin 0bf11741b
+  origin/bot/refresh-pins 7bdd1ede0
+  origin/feature/hyperion-achievement-relics 7fab17de0
+  origin/hyperion 06bea4e74
+  origin/main 0bf11741b
+  origin/nixos 64fb07b58
+  origin/release/iso-quick3d 22068d243
+  origin/unstable-dev 3f4f6eefe
+tags_count: 43
+tags_latest:
+  v1.1.0
+  unstable
+  v1.0.9
+  unstable-dev-latest
+  v1.0.8
+  v1.0.7
+  v1.0.6
+  v1.0.5
+  v1.0.4
+  v1.0.3
+worktree_status:
+worktree_clean: yes
+submodules:

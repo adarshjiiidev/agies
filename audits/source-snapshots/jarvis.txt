@@ -1,0 +1,16 @@
+repository: jarvis
+remote_url: https://github.com/adarshjiiidev/jarvis.git
+default_branch: main
+head_commit: 7b55cf5ebdd37e08a2753c654e841b6a90494708
+head_describe: 7b55cf5
+local_branches:
+  aegis-protected-baseline 7b55cf5
+  main 7b55cf5
+remote_branches:
+  origin 7b55cf5
+  origin/main 7b55cf5
+tags_count: 0
+tags_latest:
+worktree_status:
+worktree_clean: yes
+submodules:

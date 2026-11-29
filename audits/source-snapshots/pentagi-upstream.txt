@@ -1,0 +1,28 @@
+repository: pentagi-upstream
+remote_url: https://github.com/vxcontrol/pentagi
+default_branch: main
+head_commit: cffed9485aa1cca70762cd08a57ac62a80406258
+head_describe: v2.2.0-3-gcffed94
+local_branches:
+  aegis-protected-baseline cffed94
+  main cffed94
+remote_branches:
+  origin cffed94
+  origin/dependabot/go_modules/backend/go_modules-30a355ed0e fec080e
+  origin/dependabot/npm_and_yarn/frontend/npm_and_yarn-a633ac3130 7d1d668
+  origin/main cffed94
+tags_count: 10
+tags_latest:
+  v2.2.0
+  v2.1.0
+  v2.0.0
+  v0.1.0
+  v0.2.0
+  v0.3.0
+  v1.0.0
+  v1.0.1
+  v1.1.0
+  v1.2.0
+worktree_status:
+worktree_clean: yes
+submodules:

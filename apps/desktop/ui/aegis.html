@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEGIS — Control</title><script src="/aegis-runtime.js"></script><script src="/aegis-bridge.js"></script>
+<style>body{font:14px/1.5 system-ui,sans-serif;margin:0;background:#0a0e14;color:#e6edf3}main{max-width:900px;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.4rem}section{border:1px solid #1f2937;border-radius:10px;padding:1rem;margin:1rem 0}code{color:#7ee787}
+.k{display:inline-block;padding:.1rem .5rem;border-radius:6px;background:#1f2937;margin:.1rem}.healthy{color:#3fb950}.degraded{color:#d29922}.unavailable,.unconfigured,.blocked{color:#f85149}
+button{background:#1f6feb;color:#fff;border:0;border-radius:6px;padding:.4rem .8rem;cursor:pointer}small{color:#8b949e}</style></head>
+<body><main>
+<h1>AEGIS</h1><p><small>Local-first. One central authority. Jarvis-derived UI preserved at <a style="color:#58a6ff" href="/">/</a>, panel at <a style="color:#58a6ff" href="/showcase/panel/index.html">/showcase/panel</a>.</small></p>
+<section><h2>Health</h2><div id="health">…</div><button onclick="loadHealth()">Refresh</button></section>
+<section><h2>Doctor</h2><div id="doctor">authenticate via token to view</div><button onclick="loadDoctor()">Run doctor</button></section>
+<section><h2>Security Lab (PentAGI)</h2><div id="pentagi">…</div><p><small>PentAGI is separately isolated, explicitly authorized, off by default. No raw Docker socket.</small></p></section>
+<section><h2>Provider routing</h2><div id="providers">local-only by default; no external calls</div></section>
+<script>
+async function loadHealth(){try{const h=await window.AEGIS.api('/health');document.getElementById('health').innerHTML=`<span class="k healthy">ok</span> v${h.version}`;}catch(e){document.getElementById('health').innerHTML='<span class="k unavailable">unavailable</span> '+e}}
+async function loadDoctor(){try{const d=await window.AEGIS.api('/doctor');document.getElementById('doctor').innerHTML=d.components.map(c=>`<span class="k ${c.status}">${c.name}: ${c.status}</span>`).join(' ')+'<br><small>'+d.components.map(c=>c.detail).filter(Boolean).join(' · ')+'</small>';}catch(e){document.getElementById('doctor').innerHTML='<span class="k unavailable">'+e+'</span>'}}
+loadHealth();
+</script></main></body></html>

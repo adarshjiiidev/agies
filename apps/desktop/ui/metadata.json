@@ -1,0 +1,10 @@
+{
+  "name": "Jarvis Desktop Companion & Showcase",
+  "description": "Talk to your computer like Jarvis. Interactive showcase of the Jarvis desktop companion, control panel, onboarding setup guide, and Gemini Live Agents presentation deck.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

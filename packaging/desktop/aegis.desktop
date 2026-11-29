@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=AEGIS
+Comment=Local-first personal AI operating platform
+Exec=aegis start
+Icon=aegis
+Terminal=false
+Categories=Utility;Development;Science;
+Keywords=AI;agent;memory;security;Jarvis;
+StartupWMClass=AEGIS

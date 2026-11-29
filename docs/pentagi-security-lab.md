@@ -1,0 +1,2 @@
+# PentAGI Security Lab
+Opt-in isolated security research. Create engagement (named scope + target allowlist + authorization basis + budgets + expiry) → operator approve → AEGIS approval → start isolated job → observe logs/tool-calls/artifacts → stop → inspect/export evidence → verify worker cleanup. No unrestricted scanning/exploitation; no auto local target; lawful use only. No raw Docker; DOCKER_INSIDE=false; no host socket; no host creds. PentAGI store separate. **Runtime BLOCKED here: no Docker daemon.** See `audits/pentagi-security-review.md`.

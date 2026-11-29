@@ -1,0 +1,18 @@
+repository: temp-second-brain
+remote_url: https://github.com/adarshjiiidev/Temp-Agies-Second-Brain.git
+default_branch: master
+head_commit: 9239961dfba47690cf5e922b1b34fbd0ccb70ddb
+head_describe: 9239961
+local_branches:
+  aegis-protected-baseline 9239961
+  master 9239961
+remote_branches:
+  origin 9239961
+  origin/main 0078650
+  origin/master 9239961
+  origin/second-brain 72e2f0a
+tags_count: 0
+tags_latest:
+worktree_status:
+worktree_clean: yes
+submodules:

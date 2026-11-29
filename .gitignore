@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.aegis/
+sources/*/.git
+node_modules/
+target/
+.aegis.restore-staging/
+*.pre-restore/

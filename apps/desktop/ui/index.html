@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head><script src="/aegis-runtime.js"></script><script src="/aegis-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis Desktop Companion &amp; Showcase</title>
+<meta name="description" content="Talk to your computer like Jarvis. Interactive showcase of the Jarvis desktop companion, control panel, onboarding setup guide, and Gemini Live Agents presentation deck.">
+<meta property="og:title" content="Jarvis Desktop Companion &amp; Showcase">
+<meta property="og:description" content="Talk to your computer like Jarvis. Interactive showcase of the Jarvis desktop companion, control panel, onboarding setup guide, and Gemini Live Agents presentation deck.">
+<link rel="stylesheet" href="/showcase/onboarding/onboarding.css">
+<style>
+  :root, html, body {
+    color-scheme: normal;
+    margin: 0;
+    height: 100%;
+    background: #070b0d;
+    color: #e6fffa;
+    font-family: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow: hidden;
+  }
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 16px;
+    background: #0a1214;
+    border-bottom: 2px solid #16383b;
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-title {
+    font-family: "Doto", ui-monospace, monospace;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    color: #78ffe2;
+    margin: 0;
+  }
+  .brand-badge {
+    font-size: 11px;
+    color: #7ab8b0;
+    padding: 2px 6px;
+    border: 1px solid #1c4a4e;
+    background: #061012;
+  }
+  .view-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .view-tab {
+    font-family: "Martian Mono", ui-monospace, monospace;
+    font-size: 11px;
+    padding: 6px 11px;
+    background: #0d1b1e;
+    color: #a9dad2;
+    border: 1px solid #1c4a4e;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .view-tab:hover {
+    background: #13282c;
+    color: #e6fffa;
+  }
+  .view-tab[aria-selected="true"] {
+    background: #173d40;
+    color: #78ffe2;
+    border-color: #28c4b8;
+    font-weight: 600;
+  }
+  .desktop-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .desktop-controls[hidden] {
+    display: none;
+  }
+  .action-btn {
+    font-family: "Martian Mono", ui-monospace, monospace;
+    font-size: 11px;
+    padding: 5px 9px;
+    background: #0f2427;
+    color: #78ffe2;
+    border: 1px solid #28c4b8;
+    cursor: pointer;
+  }
+  .action-btn:hover {
+    background: #193b40;
+  }
+  .viewport-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: radial-gradient(circle at 50% 35%, #0f262a 0%, #070b0d 75%);
+  }
+  .viewport-frame {
+    color-scheme: normal;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: transparent;
+  }
+</style>
+</head>
+<body>
+<div class="workspace">
+  <header class="topbar">
+    <div class="brand-row">
+      <span class="led on" aria-hidden="true"></span>
+      <h1 class="brand-title">JARVIS</h1>
+      <span class="brand-badge">Desktop AI Companion</span>
+    </div>
+
+    <nav class="view-tabs" role="tablist" aria-label="Jarvis views">
+      <button class="view-tab" type="button" role="tab" id="view-panel" data-view="panel" data-src="/showcase/panel/index.html" aria-selected="true">Control Panel</button>
+      <button class="view-tab" type="button" role="tab" id="view-onboarding" data-view="onboarding" data-src="/showcase/onboarding/index.html" aria-selected="false">Setup Guide</button>
+      <button class="view-tab" type="button" role="tab" id="view-desktop" data-view="desktop" data-src="/showcase/desktop.html" aria-selected="false">Desktop Overlay</button>
+      <button class="view-tab" type="button" role="tab" id="view-slides" data-view="slides" data-src="/slides/index.html" aria-selected="false">DevFest Slides</button>
+    </nav>
+
+    <div class="desktop-controls" id="desktop-controls" hidden>
+      <button class="action-btn" type="button" id="act-greet">Wave</button>
+      <button class="action-btn" type="button" id="act-say">Speak</button>
+      <button class="action-btn" type="button" id="act-think">Think</button>
+      <button class="action-btn" type="button" id="act-look">Switch Look</button>
+    </div>
+  </header>
+
+  <main class="viewport-wrap">
+    <iframe
+      id="stage-frame"
+      class="viewport-frame"
+      title="Jarvis interactive view"
+      src="/showcase/panel/index.html"
+    ></iframe>
+  </main>
+</div>
+
+<script>
+(() => {
+  const frame = document.getElementById('stage-frame');
+  const tabs = Array.from(document.querySelectorAll('.view-tab'));
+  const desktopControls = document.getElementById('desktop-controls');
+  const looks = ['jarvis', 'glayos', 'ultren', 'sarah', 'adrian', 'rita'];
+  let lookIdx = 0;
+
+  function selectView(viewId) {
+    const tab = tabs.find((t) => t.dataset.view === viewId) || tabs[0];
+    for (const t of tabs) {
+      const active = t === tab;
+      t.setAttribute('aria-selected', String(active));
+    }
+    desktopControls.hidden = tab.dataset.view !== 'desktop';
+    if (frame.getAttribute('src') !== tab.dataset.src) {
+      frame.setAttribute('src', tab.dataset.src);
+    }
+  }
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => selectView(tab.dataset.view));
+  }
+
+  const params = new URLSearchParams(location.search);
+  const initialView = params.get('view');
+  if (initialView) selectView(initialView);
+
+  function withDesktopCreature(fn) {
+    try {
+      const win = frame.contentWindow;
+      const tiles = win?.Jarvis?.tiles ?? [];
+      for (const t of tiles) {
+        if (!t.creature?.agent) t.creature?.vanish?.(null, true);
+      }
+      const tile = tiles.find((t) => t.creature?.agent) || tiles[0];
+      if (tile?.creature) fn(tile.creature, win.Jarvis);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  frame.addEventListener('load', () => {
+    if (!desktopControls.hidden) {
+      withDesktopCreature((c) => {
+        c.agent?.show?.({ summoned: true });
+        c.agent?.say?.("Hi, I'm JARVIS! Click me to boop, drag me around, or try the controls above.", { mood: 'happy' });
+      });
+    }
+  });
+
+  document.getElementById('act-greet').addEventListener('click', () => {
+    withDesktopCreature((c) => {
+      c.agent?.show?.({ summoned: true });
+      c.agent?.act?.('wave');
+    });
+  });
+
+  document.getElementById('act-say').addEventListener('click', () => {
+    withDesktopCreature((c) => {
+      c.agent?.show?.({ summoned: true });
+      c.agent?.say?.("Hi! I'm JARVIS. Click me to boop, drag me across the screen, or switch looks above.", { mood: 'happy' });
+    });
+  });
+
+  document.getElementById('act-think').addEventListener('click', () => {
+    withDesktopCreature((c) => {
+      c.agent?.show?.({ summoned: true });
+      const h = c.agent?.think?.('Checking your second brain notes...');
+      setTimeout(() => h?.end?.(), 2600);
+    });
+  });
+
+  document.getElementById('act-look').addEventListener('click', () => {
+    withDesktopCreature((c) => {
+      lookIdx = (lookIdx + 1) % looks.length;
+      const next = looks[lookIdx];
+      c.setLook?.(next);
+      c.agent?.say?.(`Switched look to ${next.toUpperCase()}.`, { mood: 'happy' });
+    });
+  });
+})();
+</script>
+</body>
+</html>
