@@ -7,3 +7,5 @@ node_modules/
 target/
 .aegis.restore-staging/
 *.pre-restore/
+sources/mirofish-reference/
+sources/oasis-reference/
