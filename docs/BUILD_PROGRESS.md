@@ -37,3 +37,8 @@ Run full pytest + openapi regen + ryoku validate; attach real Docker daemon to r
 - **Continuous Learning**: governed `learning.py` + `/api/v1/learning` + `/learning.html`; versioned/reversible; trusted-vs-untrusted; pause/exclusions; **cannot alter security/policy**; **no training on personal data**; measured quality; tested.
 - Honest 30-phase table `docs/PHASES_30.md`. 
 - Next: attach Docker daemon for PentAGI isolation test; install a local model runtime; browser e2e; live adapters.
+
+## OMNISWARM multi-agent + simulation
+- **52 passed**. MasterOrchestrator + AgentRegistry + typed task graph + bounded delegation + independent review + budgets + restart-safe + audit. **104 operational agents** (registry-driven; no raw shell/docker/secrets; no simulated→operational). Separate synthetic **simulation** boundary. 
+- MiroFish (AGPL-3.0) + OASIS (Apache-2.0) protected refs pulled; **not merged/not verified; BLOCKED** (no py3.11/3.12, no model, no Docker, license review). **No fake agents/progress; no live Gemini; no native app installed; PentAGI blocked.** 
+- docs/OMNISWARM_ARCHITECTURE.md + AGENT_WORKFORCE_STATUS + MIROFISH_INTEGRATION_STATUS + audits.

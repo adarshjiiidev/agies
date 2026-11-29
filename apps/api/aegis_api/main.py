@@ -19,6 +19,9 @@ from .memory import MemoryStore
 from .pentagi import PentagiAdapter
 from .policy import Policy
 from .projects import ProjectIndexer
+from .orchestrator import AgentRegistry, MasterOrchestrator
+from .agent_defs import WORKFORCE
+from .simulation import SimulationBoundary
 from .learning import LearningStore
 from .providers import ProviderRegistry
 from .secrets import SecretStore
@@ -56,6 +59,11 @@ def create_app() -> FastAPI:
     pentagi = PentagiAdapter(db, audit, policy, secrets)
     projects = ProjectIndexer(db, audit)
     learning = LearningStore(db, audit)
+    agent_registry = AgentRegistry(db, audit)
+    orchestrator = MasterOrchestrator(db, audit, agent_registry, policy=policy, low_resource=True)
+    for _a in WORKFORCE():
+        agent_registry.register(_a)
+    simulation = SimulationBoundary(db, audit)
 
     for cap_id, name, kind, req in BUILTIN_CAPABILITIES:
         policy.register_capability(cap_id, name, kind, requires_approval=req)
@@ -83,6 +91,8 @@ def create_app() -> FastAPI:
     app.state.pentagi = pentagi
     app.state.projects = projects
     app.state.learning = learning
+    app.state.orchestrator = orchestrator
+    app.state.simulation = simulation
     app.state.admin_token = admin_token
 
     # registered read/write roots: workspace + a dedicated data root, never broad fs
@@ -92,7 +102,7 @@ def create_app() -> FastAPI:
         Root("aegis-data", DATA_DIR, writable=True),
     ])
 
-    from .routers import auth_router, chat, learning_r, memory_r, pentagi_r, projects_r, providers_r, system, tasks_r, tools
+    from .routers import agents_r, auth_router, chat, learning_r, memory_r, pentagi_r, projects_r, providers_r, system, tasks_r, tools
     app.include_router(auth_router.router, prefix="/api/v1")
     app.include_router(system.router, prefix="/api/v1")
     app.include_router(tools.router, prefix="/api/v1")
@@ -103,6 +113,8 @@ def create_app() -> FastAPI:
     app.include_router(pentagi_r.router, prefix="/api/v1")
     app.include_router(projects_r.router, prefix="/api/v1")
     app.include_router(learning_r.router, prefix="/api/v1")
+    app.include_router(agents_r.router, prefix="/api/v1")
+    app.include_router(agents_r.sim_router, prefix="/api/v1")
 
     # Runtime config injected at serve time (no secrets, no hardcoded localhost in bundles)
     @app.get("/aegis-runtime.js")
