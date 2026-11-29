@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEGIS — Gemini Setup</title><script src="/aegis-runtime.js"></script><script src="/aegis-bridge.js"></script>
+<style>body{font:14px/1.5 system-ui,sans-serif;margin:0;background:#0a0e14;color:#e6edf3}main{max-width:720px;margin:2rem auto;padding:0 1rem}h1{font-size:1.4rem}section{border:1px solid #1f2937;border-radius:10px;padding:1rem;margin:1rem 0}.k{padding:.1rem .5rem;border-radius:6px;background:#1f2937}small{color:#8b949e}button{background:#1f6feb;color:#fff;border:0;border-radius:6px;padding:.4rem .8rem;cursor:pointer}input{padding:.4rem;border-radius:6px;border:1px solid #1f2937;background:#0a0e14;color:#e6edf3;width:70%}</style></head>
+<body><main><h1>Gemini setup (local, secure)</h1>
+<p><small>Enter your <b>newly rotated</b> Gemini key. It goes to AEGIS <b>protected server-side storage</b>; never echoed, never logged, never in source/frontend/QML, never in git. Saving a key ≠ consent. Local-only stays on until you disable it. <a style="color:#58a6ff" href="/">← Jarvis</a></small></p>
+<section><button onclick="login()">Login (local admin token)</button> <span id="auth" class="k">not authenticated</span></section>
+<section>
+  <p>1. <input id="key" type="password" placeholder="Gemini API key (entered locally)" autocomplete="off"></p>
+  <p><button onclick="saveKey()">Save to protected store</button> <span id="saved" class="k">not saved</span></p>
+  <p>2. <label><input type="checkbox" id="enable"> enable Gemini provider</label></p>
+  <p>3. <label><input type="checkbox" id="consent"> explicitly consent to external Gemini requests</label></p>
+  <p>4. <label><input type="checkbox" id="localonly" checked> local-only mode (blocks external Gemini)</label></p>
+  <p><button onclick="apply()">Apply provider policy</button></p>
+  <p>5. <button onclick="testReal()">Make real test request</button> <span id="test" class="k">not tested</span></p>
+  <p>Status: <span id="status" class="k">not_configured</span></p>
+</section>
+<script>
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function login(){const t=prompt("AEGIS admin token (.aegis/secrets/admin.token)");if(t){await window.AEGIS.login(t);document.getElementById('auth').textContent='authenticated';}}
+async function saveKey(){const inp=document.getElementById('key');const v=inp.value;if(!v){return;} // never log; never persist in JS storage
+  await window.AEGIS.api('/providers/gemini',{method:'PUT',body:JSON.stringify({kind:'remote',label:'Gemini',base_url:'https://generativelanguage.googleapis.com',enabled:false,local_only_safe:false,external_consent:false,models:[]})});
+  await window.AEGIS.api('/providers/gemini/secret',{method:'POST',body:JSON.stringify({value:v})});
+  inp.value=''; // clear immediately
+  document.getElementById('saved').textContent='saved server-side (not echoed)';document.getElementById('status').textContent='key saved; not verified';
+}
+async function apply(){
+  const enable=document.getElementById('enable').checked, consent=document.getElementById('consent').checked, localonly=document.getElementById('localonly').checked;
+  await window.AEGIS.api('/providers/gemini',{method:'PUT',body:JSON.stringify({kind:'remote',label:'Gemini',base_url:'https://generativelanguage.googleapis.com',enabled:enable,local_only_safe:false,external_consent:consent,models:[]})});
+  await window.AEGIS.api('/providers/local-only?value='+localonly,{method:'POST'});
+  document.getElementById('status').textContent='enabled='+enable+' consent='+consent+' local_only='+localonly+' (not verified)';
+}
+async function testReal(){try{const r=await window.AEGIS.api('/chat/message',{method:'POST',body:JSON.stringify({message:'ping',provider_id:'gemini',external_ok:true})});
+    document.getElementById('test').textContent='got real response';document.getElementById('status').textContent='verified real call';}
+  catch(e){document.getElementById('test').textContent='not verified';document.getElementById('status').textContent=String(e);}}
+</script></main></body></html>

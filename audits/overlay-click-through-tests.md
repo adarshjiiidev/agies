@@ -1,0 +1,2 @@
+# Click-through: NOT_VERIFIED
+Native wiring present (`mask` empty Region + keyboardFocus None + Overlay layer + global shortcut recovery; NOT CSS). QML loads; real screenshot captured. **Not empirically verified against underlying apps** here: no safe mouse injection + no ability to confirm clicks landed + model can't view images. Physical test script `apps/overlay/tests/clickthrough-manual-test.md`. Status `not_verified`.

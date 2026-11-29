@@ -206,7 +206,7 @@ def test_external_provider_blocked_without_consent_and_local_only(client):
 def test_provider_secret_not_exposed(client):
     h = auth_headers(client)
     client.put("/api/v1/providers/local1", json={"kind": "local", "label": "L", "base_url": "http://127.0.0.1:1", "enabled": True, "local_only_safe": True}, headers=h)
-    client.post("/api/v1/providers/local1/secret", params={"value": "supersecret"}, headers=h)
+    client.post("/api/v1/providers/local1/secret", json={"value": "supersecret"}, headers=h)
     listed = client.get("/api/v1/providers", headers=h).json()["providers"]
     assert all("supersecret" not in str(p) for p in listed)
     assert listed[0]["secret_present"] is True
@@ -321,6 +321,6 @@ def test_gemini_provider_truthful_not_configured_and_blocked(client):
     r = client.post("/api/v1/chat/message", json={"message": "hi", "provider_id": "gemini", "external_ok": True}, headers=h)
     assert r.status_code == 503
     # key stored server-side, never returned
-    client.post("/api/v1/providers/gemini/secret", params={"value": "GEMINI-SECRET-KEY-123456"}, headers=h)
+    client.post("/api/v1/providers/gemini/secret", json={"value": "GEMINI-SECRET-KEY-123456"}, headers=h)
     listed = client.get("/api/v1/providers", headers=h).json()["providers"]
     assert all("GEMINI-SECRET-KEY-123456" not in str(p) for p in listed)

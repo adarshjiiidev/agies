@@ -1,0 +1,2 @@
+# Gemini Setup
+Use a NEWLY ROTATED key entered LOCALLY (never in chat/source/frontend/QML/env/git/logs/process args; never reuse a pasted key). `/gemini.html`. Store server-side protected; `POST /api/v1/providers/gemini/secret` **JSON body** (not query). Saving key ≠ consent. Enable provider + explicit consent + turn OFF local-only. Discover models; select; real test. local-only blocks. NOT verified here (no key; no external call).

@@ -6,6 +6,9 @@ from ..deps import require_principal
 
 router = APIRouter(prefix="/providers", tags=["providers"])
 
+class SecretBody(BaseModel):
+    value: str
+
 @router.get("")
 def list_providers(request: Request, principal: str = Depends(require_principal)):
     return {"providers": request.app.state.providers.list_providers(), "local_only": request.app.state.providers.local_only()}
@@ -15,10 +18,10 @@ def upsert(provider_id: str, body: ProviderUpsert, request: Request, principal: 
     return request.app.state.providers.upsert_provider(provider_id, body.kind.value, body.label, body.base_url, body.enabled, body.local_only_safe, body.external_consent, body.secret_ref, body.models, principal)
 
 @router.post("/{provider_id}/secret")
-def set_secret(provider_id: str, value: str, request: Request, principal: str = Depends(require_principal)):
-    """Store provider secret server-side. Never returned. Provider must reference secret name."""
+def set_secret(provider_id: str, body: SecretBody, request: Request, principal: str = Depends(require_principal)):
+    """Store provider secret server-side in protected storage. Secret in JSON BODY (not URL/query). Never returned. Never logged."""
     ref = f"provider.{provider_id}"
-    request.app.state.secrets.set(ref, value)
+    request.app.state.secrets.set(ref, body.value)
     request.app.state.db.execute("UPDATE providers SET secret_ref=? WHERE id=?", (ref, provider_id))
     request.app.state.audit.record(principal, "provider.secret_set", provider_id, {})  # value never logged
     return {"ok": True, "secret_ref": ref}
