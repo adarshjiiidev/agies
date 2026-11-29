@@ -29,3 +29,11 @@ See `audits/release-verification.md` for command output.
 
 ## Next concrete task
 Run full pytest + openapi regen + ryoku validate; attach real Docker daemon to run PentAGI isolation test (`DOCKER_INSIDE_POLICY_TESTS=true` with isolated worker node) before enabling any live engagement.
+
+## Continuation (30-phase master directive)
+- Re-inspected baseline; **not restarted**; pre-existing aegis@8765 untouched; ours@8770. Baseline 36 → now **45 passed**.
+- Phase-01 artifact `audits/phase-01-baseline.md`.
+- **Phase 12 completed**: real project graph + incremental code index (`apps/api/aegis_api/projects.py`, `migrations/002`, `/api/v1/projects`, `/projects.html`, secret-safe, tested).
+- **Continuous Learning**: governed `learning.py` + `/api/v1/learning` + `/learning.html`; versioned/reversible; trusted-vs-untrusted; pause/exclusions; **cannot alter security/policy**; **no training on personal data**; measured quality; tested.
+- Honest 30-phase table `docs/PHASES_30.md`. 
+- Next: attach Docker daemon for PentAGI isolation test; install a local model runtime; browser e2e; live adapters.

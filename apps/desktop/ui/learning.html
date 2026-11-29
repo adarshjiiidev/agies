@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEGIS — Learning Center</title><script src="/aegis-runtime.js"></script><script src="/aegis-bridge.js"></script>
+<style>body{font:14px/1.5 system-ui,sans-serif;margin:0;background:#0a0e14;color:#e6edf3}main{max-width:900px;margin:2rem auto;padding:0 1rem}h1{font-size:1.4rem}section{border:1px solid #1f2937;border-radius:10px;padding:1rem;margin:1rem 0}.k{display:inline-block;padding:.1rem .5rem;border-radius:6px;background:#1f2937;margin:.1rem}small{color:#8b949e}button{background:#1f6feb;color:#fff;border:0;border-radius:6px;padding:.4rem .8rem;cursor:pointer;margin:.15rem}</style></head>
+<body><main><h1>Learning Center</h1>
+<p><small>Governed continuous learning. Candidates are inspectable + reversible; learning never alters auth/policy/security/trusted instructions/source; no model training on personal data by default. <a style="color:#58a6ff" href="/">← Jarvis</a></small></p>
+<section><button onclick="togglePause()">Pause/Resume</button> <button onclick="load()">Refresh</button> <span id="state" class="k"></span></section>
+<section><button onclick="login()">Login (local admin token)</button><span id="auth" class="k"></span></section>
+<section><h2>Candidates</h2><div id="candidates">…</div></section>
+<section><h2>Approved preferences</h2><div id="prefs">…</div></section>
+<section><h2>Quality (measured)</h2><div id="quality">…</div></section>
+<script>
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function login(){const t=prompt("AEGIS admin token (.aegis/secrets/admin.token)");if(t){await window.AEGIS.login(t);document.getElementById("auth").textContent="authenticated";}load();}
+async function load(){const o=await window.AEGIS.api('/learning');document.getElementById('state').textContent=o.paused?'paused':'active';
+document.getElementById('candidates').innerHTML=(o.candidates.map(c=>`<div>${esc(c.category)} · <span class="k">${c.state}</span> v${c.version} · ${esc(c.content)} <small>(${esc(c.trust)})</small> <button onclick="review('${c.id}','approve')">approve</button><button onclick="review('${c.id}','reject')">reject</button><button onclick="review('${c.id}','quarantine')">quarantine</button></div>`).join(''))||'none';
+document.getElementById('prefs').innerHTML=o.preferences.map(p=>`<span class="k">${esc(p.key)}=${esc(p.value)}</span>`).join(' ')||'none';
+document.getElementById('quality').innerHTML=`events ${o.quality.events}, failed ${o.quality.failed_events}, approved ${o.quality.approved_candidates}, rejected ${o.quality.rejected_candidates}<br><small>${esc(o.quality.note)}</small>`;}
+async function review(id,d){await window.AEGIS.api('/learning/candidates/'+id+'/review',{method:'POST',body:JSON.stringify({decision:d})});load();}
+async function togglePause(){const s=await window.AEGIS.api('/learning');await window.AEGIS.api('/learning/paused?paused='+!s.paused,{method:'POST'});load();}
+load();
+</script></main></body></html>

@@ -18,6 +18,8 @@ from .events import EventBus, TaskStore
 from .memory import MemoryStore
 from .pentagi import PentagiAdapter
 from .policy import Policy
+from .projects import ProjectIndexer
+from .learning import LearningStore
 from .providers import ProviderRegistry
 from .secrets import SecretStore
 
@@ -52,6 +54,8 @@ def create_app() -> FastAPI:
     providers = ProviderRegistry(db, audit, secrets)
     auth = Auth(db)
     pentagi = PentagiAdapter(db, audit, policy, secrets)
+    projects = ProjectIndexer(db, audit)
+    learning = LearningStore(db, audit)
 
     for cap_id, name, kind, req in BUILTIN_CAPABILITIES:
         policy.register_capability(cap_id, name, kind, requires_approval=req)
@@ -77,6 +81,8 @@ def create_app() -> FastAPI:
     app.state.providers = providers
     app.state.auth = auth
     app.state.pentagi = pentagi
+    app.state.projects = projects
+    app.state.learning = learning
     app.state.admin_token = admin_token
 
     # registered read/write roots: workspace + a dedicated data root, never broad fs
@@ -86,7 +92,7 @@ def create_app() -> FastAPI:
         Root("aegis-data", DATA_DIR, writable=True),
     ])
 
-    from .routers import auth_router, chat, memory_r, pentagi_r, providers_r, system, tasks_r, tools
+    from .routers import auth_router, chat, learning_r, memory_r, pentagi_r, projects_r, providers_r, system, tasks_r, tools
     app.include_router(auth_router.router, prefix="/api/v1")
     app.include_router(system.router, prefix="/api/v1")
     app.include_router(tools.router, prefix="/api/v1")
@@ -95,6 +101,8 @@ def create_app() -> FastAPI:
     app.include_router(chat.router, prefix="/api/v1")
     app.include_router(tasks_r.router, prefix="/api/v1")
     app.include_router(pentagi_r.router, prefix="/api/v1")
+    app.include_router(projects_r.router, prefix="/api/v1")
+    app.include_router(learning_r.router, prefix="/api/v1")
 
     # Runtime config injected at serve time (no secrets, no hardcoded localhost in bundles)
     @app.get("/aegis-runtime.js")

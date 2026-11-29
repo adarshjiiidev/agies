@@ -1,0 +1,3 @@
+# Project Intelligence
+Register project (explicit read-only authorization of root). Safe discovery (ignore .git/node_modules/.venv/.aegis/target/build + secret names; skip symlinks + escape; size/file caps; **secrets never indexed**). sha256; **incremental** (unchanged reused; changed reprocessed; deleted removed). Syntactic extraction: Python AST funcs/classes/imports + FastAPI routes; JS/TS exports/imports/routes; Markdown titles. Graph nodes/edges (import/reference/test). Search files + symbols. Context preview. Index state + stats. Cancellable-ready + resource limits. UI `/projects.html`. API `/api/v1/projects`. 
+**Honest:** syntactic index, not a semantic call graph.

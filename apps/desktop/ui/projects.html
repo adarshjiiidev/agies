@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEGIS — Projects</title><script src="/aegis-runtime.js"></script><script src="/aegis-bridge.js"></script>
+<style>body{font:14px/1.5 system-ui,sans-serif;margin:0;background:#0a0e14;color:#e6edf3}main{max-width:900px;margin:2rem auto;padding:0 1rem}h1{font-size:1.4rem}section{border:1px solid #1f2937;border-radius:10px;padding:1rem;margin:1rem 0}.k{display:inline-block;padding:.1rem .5rem;border-radius:6px;background:#1f2937;margin:.1rem}small{color:#8b949e}button{background:#1f6feb;color:#fff;border:0;border-radius:6px;padding:.4rem .8rem;cursor:pointer}input{padding:.4rem;border-radius:6px;border:1px solid #1f2937;background:#0a0e14;color:#e6edf3}</style></head>
+<body><main><h1>Projects &amp; Code Intelligence</h1>
+<p><small>Syntactic index (not a semantic call graph). Secrets never indexed; no symlink escape; registered root only. <a style="color:#58a6ff" href="/">← Jarvis</a></small></p>
+<section><button onclick="login()">Login (local admin token)</button><span id="auth" class="k"></span></section>
+<section><h2>Register project (explicitly authorizes read-only indexing of this root)</h2>
+<input id="name" placeholder="name"><input id="root" placeholder="/path/to/project" style="width:60%"><button onclick="register()">Add</button></section>
+<section><h2>Projects</h2><div id="projects">…</div></section>
+<script>
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function login(){const t=prompt("AEGIS admin token (.aegis/secrets/admin.token)");if(t){await window.AEGIS.login(t);document.getElementById("auth").textContent="authenticated";}load();}
+async function load(){const o=await window.AEGIS.api('/projects');document.getElementById('projects').innerHTML=o.projects.map(p=>`<div><b>${esc(p.name)}</b> <span class="k">${p.index_state}</span> <small>${esc(p.root)}</small> <button onclick="index('${p.id}')">index</button></div>`).join('')||'none';}
+async function register(){await window.AEGIS.api('/projects',{method:'POST',body:JSON.stringify({name:name.value,root:root.value})});load();}
+async function index(id){await window.AEGIS.api('/projects/'+id+'/index',{method:'POST'});load();}
+load();
+</script></main></body></html>
