@@ -1,0 +1,48 @@
+{
+  "id": "aegis",
+  "name": "AEGIS",
+  "version": "1.0.0",
+  "author": "AEGIS",
+  "description": "AEGIS status + quick access. Small Ryoku bar plugin; not a second agent runtime.",
+  "license": "MIT",
+  "official": false,
+  "hosts": [
+    "topbarGlyph"
+  ],
+  "entryPoints": {
+    "main": "service/Main.qml",
+    "content": "content/Widget.qml",
+    "panel": "content/Panel.qml"
+  },
+  "panel": {
+    "width": 320
+  },
+  "files": [],
+  "capabilities": {
+    "densities": [
+      "glyph",
+      "compact"
+    ],
+    "network": [
+      "127.0.0.1"
+    ]
+  },
+  "defaults": {
+    "host": "topbarGlyph",
+    "label": "AEGIS"
+  },
+  "dependencies": {
+    "commands": []
+  },
+  "metadata": {
+    "settings": [
+      {
+        "key": "apiBase",
+        "type": "string",
+        "label": "AEGIS API base URL",
+        "group": "AEGIS",
+        "default": "http://127.0.0.1:8765"
+      }
+    ]
+  }
+}
