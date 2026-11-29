@@ -308,3 +308,19 @@ def test_chat_with_local_provider_streams_real_response(client, monkeypatch):
     msgs = client.get(f"/api/v1/chat/sessions/{sid}/messages", headers=h).json()["messages"]
     assert any(m["role"] == "assistant" and m["content"] == "real local reply" for m in msgs)
     srv.shutdown()
+
+
+def test_gemini_provider_truthful_not_configured_and_blocked(client):
+    h = auth_headers(client)
+    # Gemini remote provider, enabled + consented, but local-only blocks
+    client.put("/api/v1/providers/gemini", json={"kind": "remote", "label": "Gemini", "base_url": "https://generativelanguage.googleapis.com", "enabled": True, "local_only_safe": False, "external_consent": True, "models": ["gemini-2.5-pro"]}, headers=h)
+    r = client.post("/api/v1/chat/message", json={"message": "hi", "provider_id": "gemini", "external_ok": True}, headers=h)
+    assert r.status_code == 503 and r.json()["detail"]["code"] == "not_configured"  # local-only blocks external
+    # turn off local-only; still not_configured because no key (truthful, no fabrication)
+    client.post("/api/v1/providers/local-only", params={"value": False}, headers=h)
+    r = client.post("/api/v1/chat/message", json={"message": "hi", "provider_id": "gemini", "external_ok": True}, headers=h)
+    assert r.status_code == 503
+    # key stored server-side, never returned
+    client.post("/api/v1/providers/gemini/secret", params={"value": "GEMINI-SECRET-KEY-123456"}, headers=h)
+    listed = client.get("/api/v1/providers", headers=h).json()["providers"]
+    assert all("GEMINI-SECRET-KEY-123456" not in str(p) for p in listed)

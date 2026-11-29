@@ -157,6 +157,64 @@ class ProviderRegistry:
 
 
 async def _call_chat(prov: dict, model: str | None, messages: list[dict], secret: str | None) -> dict:
+    """Dispatch. Gemini uses its own adapter; otherwise OpenAI-compatible /chat/completions."""
+    base_url = prov["base_url"].rstrip("/")
+    if prov["id"] == "gemini" or "generativelanguage.googleapis.com" in base_url:
+        return await _call_gemini(prov, model, messages, secret)
+    return await _call_openai_compatible(prov, model, messages, secret)
+
+
+async def _call_gemini(prov: dict, model: str | None, messages: list[dict], secret: str | None) -> dict:
+    """Google Gemini via the current Interactions API. Key server-side (never to browser).
+    Requires explicit provider enable + external consent + per-request authorization + not local-only.
+    NOT fabricated: raises truthfully if no key / call fails. Streaming handled by caller/adapter."""
+    if not secret:
+        raise ProviderError("not_configured", "Gemini API key not configured (stored server-side in protected secret store)")
+    base = prov["base_url"].rstrip("/") or "https://generativelanguage.googleapis.com"
+    chosen = model or (json.loads(prov["models"] or "[]") or [None])[0]
+    if not chosen:
+        raise ProviderError("not_configured", "no Gemini model selected; discover + select a supported model")
+    # map chat messages to Gemini input; system separated
+    system = "\n".join(m["content"] for m in messages if m["role"] == "system")
+    turns = [{"role": ("user" if m["role"] != "assistant" else "model"), "content": m["content"]} for m in messages if m["role"] in ("user", "assistant")]
+    payload = {"model": chosen, "input": turns, "system_instruction": system or None, "stream": False}
+    headers = {"Content-Type": "application/json", "x-goog-api-key": secret}
+    async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
+        # Interactions API (currently recommended); key in header, not URL.
+        r = await client.post(base + "/v1beta/interactions", json=payload, headers=headers)
+        if r.status_code >= 400:
+            raise ProviderError("provider_error", f"Gemini HTTP {r.status_code}: {r.text[:200]}")
+        data = r.json()
+    content = _gemini_text(data)
+    usage = data.get("usage_metadata", data.get("usage", {})) or {}
+    return {"content": content, "usage": {"tokens_in": usage.get("prompt_token_count", usage.get("prompt_tokens", 0)), "tokens_out": usage.get("candidates_token_count", usage.get("completion_tokens", 0))},
+            "provider": prov["id"], "model": chosen}
+
+
+def _gemini_text(data: dict) -> str:
+    # tolerate documented shapes; never invent content
+    for key in ("output_text", "text", "output"):
+        if isinstance(data.get(key), str):
+            return data[key]
+    # interactions steps
+    steps = data.get("steps") or data.get("candidates") or []
+    parts = []
+    for st in steps:
+        c = st.get("content") if isinstance(st, dict) else None
+        if isinstance(c, str):
+            parts.append(c)
+        elif isinstance(c, list):
+            for p in c:
+                if isinstance(p, dict) and isinstance(p.get("text"), str):
+                    parts.append(p["text"])
+        elif isinstance(c, dict) and isinstance(c.get("parts"), list):
+            for p in c["parts"]:
+                if isinstance(p, dict) and isinstance(p.get("text"), str):
+                    parts.append(p["text"])
+    return "".join(parts)
+
+
+async def _call_openai_compatible(prov: dict, model: str | None, messages: list[dict], secret: str | None) -> dict:
     """OpenAI-compatible /chat/completions. Used for local + remote + gateway kinds."""
     base = prov["base_url"].rstrip("/")
     if not base:
