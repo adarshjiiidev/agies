@@ -24,5 +24,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "sources", "third_party"]
+  "exclude": ["dist", "sources", "third_party", "node_modules", "**/target", "apps/desktop", "apps/overlay", "target"]
 }

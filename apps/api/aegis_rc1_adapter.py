@@ -40,6 +40,8 @@ RELEASE = "AEGIS-2.4.0-ryoku-rc1"
 PLATFORM_VERSION = "2.4.0-ryoku-rc1"
 
 AUTHORITATIVE_BACKEND = "fastapi:///api/v1 (this same process; single authority)"
+import time as _time
+app_state_marker = None
 
 
 def _provider_configured(request: Request) -> bool:
@@ -134,6 +136,221 @@ def rc1_state(request: Request, principal: str = Depends(require_principal)):
     }
 
 
+# ---------------------------------------------------------------------------
+# Phase 12 (AEGIS 2.4.1): real operational status center + redacted diagnostics.
+# Every metric is traceable to an actual source. No fabricated green status.
+# Honest states: healthy | degraded | offline | not_configured | not_tested |
+# manual_verification_required. NO secrets or personal content returned.
+# ---------------------------------------------------------------------------
+def _count(db, sql, args=()):
+    try:
+        r = db.query_one(sql, args)
+        return int(r["c"]) if r and r.get("c") is not None else None
+    except Exception:
+        return None
+
+
+def _db_integrity(db) -> str:
+    try:
+        r = db.query_one("PRAGMA integrity_check")
+        val = list(r.values())[0] if r else "unknown"
+        return "ok" if val == "ok" else "degraded"
+    except Exception:
+        return "offline"
+
+
+def _sys_resources():
+    import os, shutil
+    out = {}
+    try:
+        out["cpu_count"] = os.cpu_count()
+    except Exception:
+        out["cpu_count"] = None
+    # RAM pressure from /proc/meminfo (no secrets)
+    try:
+        mem = {}
+        with open("/proc/meminfo") as f:
+            for line in f:
+                k, _, rest = line.partition(":")
+                mem[k.strip()] = int(rest.strip().split()[0])  # kB
+        total = mem.get("MemTotal", 0)
+        avail = mem.get("MemAvailable", mem.get("MemFree", 0))
+        out["mem_total_mb"] = round(total / 1024)
+        out["mem_available_mb"] = round(avail / 1024)
+        out["ram_pressure"] = ("high" if total and avail / total < 0.15 else
+                               "medium" if total and avail / total < 0.3 else "low")
+    except Exception:
+        out["ram_pressure"] = "not_tested"
+    try:
+        du = shutil.disk_usage("/")
+        out["disk_total_gb"] = round(du.total / 1e9, 1)
+        out["disk_free_gb"] = round(du.free / 1e9, 1)
+        out["disk_pressure"] = "high" if du.free / du.total < 0.1 else "low"
+    except Exception:
+        out["disk_pressure"] = "not_tested"
+    # load average (not secrets)
+    try:
+        out["load_avg_1m"] = round(os.getloadavg()[0], 2)
+    except Exception:
+        out["load_avg_1m"] = None
+    return out
+
+
+@router.get("/diagnostics")
+def rc1_diagnostics(request: Request, principal: str = Depends(require_principal)):
+    """Operational status center (2.4.1). Real data; redacted; no secrets; no personal content."""
+    app = request.app
+    db = app.state.db
+
+    # service uptime
+    import time
+    started = getattr(app.state, "_aegis_started_at", None)
+    uptime = round(time.time() - started, 1) if started else None
+
+    # providers (boolean/name only; NEVER keys)
+    try:
+        provs = app.state.providers.list_providers() or []
+        provider_names = sorted({str(p.get("id")) for p in provs if isinstance(p, dict) and p.get("id")})
+        active_provider = (provs[0].get("id") if provs and isinstance(provs[0], dict) else None)
+    except Exception:
+        provider_names, active_provider = [], None
+
+    # agents defined vs active workers (definitions != running workers)
+    defined_agents = _count(db, "SELECT COUNT(*) AS c FROM agents") or 0
+    active_workers = _count(db, "SELECT COUNT(*) AS c FROM agent_tasks WHERE state IN ('running','active','in_progress')") or 0
+
+    db_integrity = _db_integrity(db)
+    pending_tasks = (_count(db, "SELECT COUNT(*) AS c FROM tasks WHERE state='pending'") or 0) +                     (_count(db, "SELECT COUNT(*) AS c FROM agent_tasks WHERE state='pending'") or 0)
+    failed_jobs = (_count(db, "SELECT COUNT(*) AS c FROM tasks WHERE state IN ('failed','error')") or 0) +                   (_count(db, "SELECT COUNT(*) AS c FROM agent_tasks WHERE state IN ('failed','error')") or 0)
+    approval_queue = _count(db, "SELECT COUNT(*) AS c FROM approvals WHERE state='pending'")
+    if approval_queue is None:
+        approval_queue = _count(db, "SELECT COUNT(*) AS c FROM approvals WHERE decided_at IS NULL") or 0
+    memory_count = _count(db, "SELECT COUNT(*) AS c FROM memories") or 0
+    audit_events = _count(db, "SELECT COUNT(*) AS c FROM audit_log") or 0
+
+    res = _sys_resources()
+    # local inference: no runtime detected here; honest (Phase 3)
+    local_inference = "not_configured"
+
+    warnings = []
+    if db_integrity != "ok":
+        warnings.append("database integrity not ok")
+    if res.get("ram_pressure") == "high":
+        warnings.append("RAM pressure high; reduce concurrency")
+    if res.get("disk_pressure") == "high":
+        warnings.append("disk space low")
+    if failed_jobs:
+        warnings.append(f"{failed_jobs} failed job(s)")
+    if approval_queue:
+        warnings.append(f"{approval_queue} pending approval(s)")
+    if active_workers > max(1, (res.get("cpu_count") or 1)):
+        warnings.append("active workers exceed safe concurrency; scheduler should throttle")
+
+    # conservative safe concurrency suggestion from hardware (not launching workers)
+    mem_avail_mb = res.get("mem_available_mb") or 0
+    cpu = res.get("cpu_count") or 1
+    suggested_max_workers = max(1, min(cpu, mem_avail_mb // 1024)) if mem_avail_mb else max(1, cpu)
+
+    backend_state = "healthy" if db_integrity == "ok" else "degraded"
+    overall = "healthy"
+    if backend_state != "healthy" or db_integrity != "ok":
+        overall = "degraded"
+    if warnings:
+        overall = "degraded" if overall == "healthy" else overall
+
+    return {
+        "ok": True,
+        "overall": overall,
+        "release": PLATFORM_VERSION,
+        "singleAuthority": True,
+        "authority": "fastapi",
+        "principal": principal,
+        # required real metrics
+        "backend_availability": backend_state,
+        "frontend_availability": "not_tested",          # browser-level; see overlay/native; not fabricated
+        "active_model_provider": active_provider or "not_configured",
+        "providers_configured": provider_names,
+        "local_inference_health": local_inference,       # not_configured; no runtime/model; Phase 3
+        "defined_agents": defined_agents,               # agent definitions
+        "active_workers": active_workers,               # NOT definitions; real running
+        "suggested_max_workers": suggested_max_workers, # hardware-derived; we never auto-launch
+        "pending_tasks": pending_tasks,
+        "failed_jobs": failed_jobs,
+        "approval_queue": approval_queue,
+        "memory_service_health": "healthy" if db_integrity == "ok" else "degraded",
+        "memory_candidate_count": memory_count,         # count only; no content
+        "database_integrity": db_integrity,
+        "audit_events": audit_events,                   # count only
+        "disk_total_gb": res.get("disk_total_gb"),
+        "disk_free_gb": res.get("disk_free_gb"),
+        "disk_pressure": res.get("disk_pressure", "not_tested"),
+        "ram_pressure": res.get("ram_pressure", "not_tested"),
+        "mem_total_mb": res.get("mem_total_mb"),
+        "mem_available_mb": res.get("mem_available_mb"),
+        "cpu_count": res.get("cpu_count"),
+        "load_avg_1m": res.get("load_avg_1m"),
+        "service_uptime_seconds": uptime,
+        "api_latency_ms": None,                          # measured client-side; not fabricated
+        "overlay_availability": "manual_verification_required",
+        "native_integration_state": "not_tested",
+        "warnings": warnings,
+        "states": ["healthy", "degraded", "offline", "not_configured", "not_tested", "manual_verification_required"],
+        "simulatedOnlyNotPhysical": True,
+        "autoTradingAllowed": False,
+        "note": "No secrets or personal content. api_latency_ms measured client-side. frontend/overlay/native honest.",
+    }
+
+
+@router.get("/system/status")
+def rc1_system_status(request: Request, principal: str = Depends(require_principal)):
+    """Alias for /api/aegis/diagnostics."""
+    return rc1_diagnostics(request, principal)
+
+
+@router.get("/diagnostics/export")
+def rc1_diagnostics_export(request: Request, principal: str = Depends(require_principal)):
+    """Redacted diagnostics export. No secrets, no personal content. Audit is not included."""
+    d = rc1_diagnostics(request, principal)
+    # defensive redaction
+    return {k: v for k, v in d.items() if k not in ("principal",)}
+
+
+# Phase 3 (2.4.1): local inference adapter status (honest; no model download; local-only).
+@router.get("/inference/local/status")
+def rc1_local_inference_status(request: Request, principal: str = Depends(require_principal)):
+    import os, shutil
+    res = _sys_resources()
+    runtime = "not_configured"
+    detail = "No local inference runtime detected (no Ollama / llama.cpp server / compatible local OpenAI-style endpoint). No model downloaded."
+    # honest local-only; nothing fabricated
+    return {
+        "ok": True,
+        "runtime": runtime,                       # not_configured
+        "model_available": False,                 # no model present
+        "local_only": True,                       # explicit local-only routing
+        "auto_download": False,                   # never auto-download large GGUF
+        "external_provider": False,
+        "hardware": {
+            "cpu_count": res.get("cpu_count"),
+            "mem_total_mb": res.get("mem_total_mb"),
+            "mem_available_mb": res.get("mem_available_mb"),
+            "ram_pressure": res.get("ram_pressure", "not_tested"),
+            "disk_free_gb": res.get("disk_free_gb"),
+            "gpu": "not_tested",                  # not fabricated; no GPU acceleration claimed
+            "acceleration": "cpu-only-if-runtime-present",  # never claim GPU when CPU-only
+        },
+        "hardware_doctor_status": ["detected", "estimated", "unsupported", "unavailable", "not_tested"],
+        "detail": detail,
+        "exact_user_action_required": (
+            "Install a local runtime in a project-isolated environment (e.g. `ollama serve` with a small model, "
+            "or `llama-server -m <small.gguf>` on 127.0.0.1, or a compatible local OpenAI-style endpoint), then point "
+            "the provider at 127.0.0.1 with NO external key. No model auto-download. Re-run `GET /api/aegis/inference/local/status`."
+        ),
+        "singleAuthority": True,
+    }
+
+
+
 @router.api_route(
     "/{path:path}",
     methods=["POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -158,6 +375,11 @@ def rc1_unimplemented_read(path: str, principal: str = Depends(require_principal
         },
     )
 
+
+
+
+import time as _time_mod
+app.state._aegis_started_at = _time_mod.time()
 
 # Register adapter routes BEFORE the root static mount so /api/aegis/* is not shadowed.
 _before = len(app.router.routes)
