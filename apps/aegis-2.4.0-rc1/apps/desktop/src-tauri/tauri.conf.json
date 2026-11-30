@@ -6,8 +6,8 @@
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:8770",
-    "beforeBuildCommand": "npm run build",
-    "frontendDist": "../../../dist"
+    "beforeBuildCommand": "AEGIS_BASE=/ npm run build -- --outDir dist-tauri",
+    "frontendDist": "../../../dist-tauri"
   },
   "app": {
     "withGlobalTauri": true,
