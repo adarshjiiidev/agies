@@ -1,0 +1,32 @@
+npm notice run react-example@0.0.0 test
+npm notice run tsx --test src/core/aegisEngine.test.ts
+▶ AEGIS Unified Engine — L1–L6 Core, Jarvis UI State, PentAGI Security Lab & Ryoku Integration
+  ✔ verifies SHA-256 tamper-evident hash chain and detects tampering (7.115447ms)
+  ✔ enforces L3 privacy-aware model routing (P0 local-only, P1 explicit consent, fallback routing) (5.474283ms)
+  ✔ manages L4 T0–T8 memory provenance, conflict detection, review, and deletion (6.989378ms)
+  ✔ enforces L5 deny-by-default governance, immutable _raw vault protection, and single-use approval leases (3.27159ms)
+  ✔ runs L6 Four-C Planner missions and 14-role AgentMoe task delegation (8.598577ms)
+  ✔ hardens PentAGI Security Lab with DOCKER_INSIDE=false, scope allowlists, L5 leases, and L4 export (2.864733ms)
+  ✔ handles all 11 Jarvis Control Panel actions, Ryoku R1–R11 validation, and verified snapshot restore (17.508257ms)
+  ✔ enforces Governed Continuous Learning boundaries, skill lifecycle quarantine, and benchmark rollback (2.503242ms)
+  ✔ indexes projects incrementally by SHA-256 hash, skips unchanged files, and excludes secret files (2.271052ms)
+  ✔ synchronizes Always-Floating Transparent Overlay click-through state and Wayland input region mask (8.945174ms)
+  ✔ recovers idempotent execution leases, cancels active leases, and performs global search (2.052606ms)
+  ✔ registers the complete 120-agent typed workforce across 10 departments, 7 teams, and 8 memory scopes (6.984328ms)
+  ✔ executes multi-agent Task DAG missions with typed messages, independent review, and parent budget ceilings (3.016136ms)
+  ✔ executes the 5-stage MiroFish & OASIS v0.2.6 scenario simulation pipeline with epistemic disclosures (2.40361ms)
+  ✔ enforces multi-agent security & simulation isolation boundaries across all 6 probes (2.093865ms)
+  ✔ executes Software Forge 5-stage isolated branch builds with SHA-256 patch manifests and rollback commands (1.223809ms)
+  ✔ verifies Robotics Engineering Lab 20-stage curriculum, PID & 2-link planar kinematics simulator, and low-voltage BOM generator (3.585228ms)
+  ✔ enforces AI Inference Lab no-auto-download policy via L5 approval leases and adapts Hardware Doctor profiles (3.210117ms)
+  ✔ verifies World Observatory provenance layers, 17-field Free-First Connectors, and Finance Learning non-trading policy (4.32614ms)
+  ✔ redacts secrets in keyboard-triggered Explain My Screen captures and detects Hyprland hotkey conflicts (3.836574ms)
+✔ AEGIS Unified Engine — L1–L6 Core, Jarvis UI State, PentAGI Security Lab & Ryoku Integration (100.297748ms)
+ℹ tests 20
+ℹ suites 1
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 231.734959

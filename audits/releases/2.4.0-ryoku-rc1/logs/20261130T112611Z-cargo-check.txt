@@ -1,0 +1,2 @@
+   Compiling aegis-desktop v2.4.0 (/home/adarshjii/Projects/agies/apps/aegis-2.4.0-rc1/apps/desktop/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.01s

@@ -1,0 +1,6 @@
+{
+  "name": "AEGIS Unified Operating Platform",
+  "description": "Local-first personal AI operating platform for Ryoku Linux unifying the complete Jarvis UI, AEGIS L1-L6 executive governance, T0-T8 memory, AgentMoe orchestration, and isolated PentAGI security lab.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

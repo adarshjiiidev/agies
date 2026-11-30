@@ -1,0 +1,17 @@
+[Unit]
+Description=AEGIS Personal Intelligence & Engineering OS — L1-L6 Core & API (Port 8770, Protecting 8765)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/agies
+Environment=NODE_ENV=production
+Environment=PORT=8770
+Environment=AEGIS_PORT=8770
+Environment=AEGIS_API_URL=http://127.0.0.1:8770
+ExecStart=/usr/bin/env npx tsx server.ts
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

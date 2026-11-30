@@ -1,0 +1,139 @@
+{
+  "releaseVersion": "2.4.0-ryoku-rc1",
+  "frozenAt": "2026-11-30T09:34:02.498Z",
+  "sourceEnvironment": "Target A — Google AI Studio Build Mode (/app/applet)",
+  "targetMonorepoPath": "/home/adarshjii/Projects/agies",
+  "protectedLegacyPort": 8765,
+  "configuredTargetBPort": 8770,
+  "configuredTargetAPort": 3000,
+  "preservedSubsystems": [
+    {
+      "id": "aegis-core-l1-l6",
+      "name": "AEGIS Core L1-L6 & SHA-256 Tamper-Evident Audit Chain",
+      "status": "verified_target_a",
+      "files": [
+        "src/core/aegisEngine.ts",
+        "server.ts"
+      ]
+    },
+    {
+      "id": "jarvis-11-page-ui",
+      "name": "Complete 11-Page Jarvis UI & 6 Ordered-Dither 60fps Personas",
+      "status": "verified_target_a",
+      "files": [
+        "src/components/JarvisControlPanels.tsx",
+        "src/components/JarvisDitherAvatar.tsx"
+      ]
+    },
+    {
+      "id": "floating-overlay",
+      "name": "Always-Floating Transparent Overlay (Web Preview + Native Wayland QML/GTK)",
+      "status": "verified_target_a",
+      "files": [
+        "src/components/AegisFloatingOverlay.tsx",
+        "apps/overlay/src/AegisOverlay.qml",
+        "apps/overlay/tests/BeneathTestWindow.qml"
+      ]
+    },
+    {
+      "id": "omniswarm-120-agents",
+      "name": "120-Agent Omniswarm Workforce across 10 Departments, 7 Teams & 8 Memory Scopes",
+      "status": "verified_target_a",
+      "files": [
+        "src/core/omniswarmEngine.ts",
+        "src/components/AegisOmniswarmPanels.tsx"
+      ]
+    },
+    {
+      "id": "mirofish-oasis-sim",
+      "name": "5-Stage MiroFish & OASIS v0.2.6 Social Simulation Studio",
+      "status": "verified_target_a",
+      "files": [
+        "src/core/omniswarmEngine.ts",
+        "src/components/AegisOmniswarmPanels.tsx"
+      ]
+    },
+    {
+      "id": "continuous-learning",
+      "name": "Governed Continuous Learning Center & Incremental SHA-256 Code Indexer",
+      "status": "verified_target_a",
+      "files": [
+        "src/components/AegisLearningAndSearch.tsx",
+        "src/core/aegisEngine.ts"
+      ]
+    },
+    {
+      "id": "pentagi-security-lab",
+      "name": "PentAGI Security Lab Adapter (DOCKER_INSIDE=false, Scope Allowlist, L5 Leases)",
+      "status": "verified_target_a",
+      "files": [
+        "src/core/aegisEngine.ts",
+        "src/components/AegisExecutivePanels.tsx"
+      ]
+    },
+    {
+      "id": "robotics-engineering-lab",
+      "name": "Robotics Engineering Lab (20-Stage Curriculum, PID & 2-Link Kinematics Sim, 9 Low-Voltage Project Templates)",
+      "status": "verified_target_a",
+      "files": [
+        "src/core/engineeringOsEngine.ts",
+        "src/components/AegisEngineeringWorkspaces.tsx"
+      ]
+    },
+    {
+      "id": "software-forge",
+      "name": "Software Forge 5-Stage Isolated Project Builder with SHA-256 Patch Manifests & Rollback",
+      "status": "verified_target_a",
+      "files": [
+        "src/core/engineeringOsEngine.ts",
+        "src/components/AegisEngineeringWorkspaces.tsx"
+      ]
+    },
+    {
+      "id": "ai-inference-lab",
+      "name": "AI Inference Lab, Hardware Doctor Profiles & L5-Gated GGUF Model Catalogue (No Auto-Download)",
+      "status": "verified_target_a",
+      "files": [
+        "src/core/engineeringOsEngine.ts",
+        "src/components/AegisEngineeringWorkspaces.tsx"
+      ]
+    },
+    {
+      "id": "world-observatory-markets",
+      "name": "World Observatory, 17-Field Free-First Connectors & Educational Markets Lab (autoTradingAllowed: false)",
+      "status": "verified_target_a",
+      "files": [
+        "src/core/engineeringOsEngine.ts",
+        "src/components/AegisEngineeringWorkspaces.tsx"
+      ]
+    },
+    {
+      "id": "explain-my-screen",
+      "name": "Keyboard-Triggered Explain My Screen (Alt+Shift+S) with Automatic Secret Redaction",
+      "status": "verified_target_a",
+      "files": [
+        "src/core/engineeringOsEngine.ts",
+        "src/components/AegisEngineeringWorkspaces.tsx"
+      ]
+    },
+    {
+      "id": "customization-studio",
+      "name": "Customization Studio & Hyprland Super+* Shortcut Conflict Detector",
+      "status": "verified_target_a",
+      "files": [
+        "src/core/engineeringOsEngine.ts",
+        "src/components/AegisEngineeringWorkspaces.tsx"
+      ]
+    },
+    {
+      "id": "native-tauri-and-ryoku",
+      "name": "Native Tauri v2 Desktop Host, Ryoku Quickshell Bar Plugin & Systemd User Units",
+      "status": "verified_target_a",
+      "files": [
+        "apps/desktop/src-tauri/tauri.conf.json",
+        "integrations/ryoku/ryoku-plugins/aegis/manifest.json",
+        "packaging/systemd/aegis-core.service"
+      ]
+    }
+  ]
+}

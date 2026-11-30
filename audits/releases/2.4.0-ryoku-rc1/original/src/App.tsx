@@ -1,0 +1,1547 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import {
+  ShieldCheck,
+  AlertOctagon,
+  Search,
+  Eye,
+  MousePointerClick,
+  Brain,
+  Radio,
+} from 'lucide-react';
+import type {
+  AegisUnifiedState,
+  ExplicitFeedbackEntry,
+  GlobalSearchResultItem,
+  LearningCategory,
+  MemoryTier,
+  OverlayConfig,
+  PrivacyTier,
+  SkillLifecycleState,
+  TruthfulStatus,
+} from './core/aegisEngine';
+import { JarvisDitherAvatar } from './components/JarvisDitherAvatar';
+import {
+  JarvisControlPanels,
+  type JarvisPageId,
+} from './components/JarvisControlPanels';
+import {
+  AegisExecutivePanels,
+  type ExecutiveTabId,
+} from './components/AegisExecutivePanels';
+import { AegisFloatingOverlay } from './components/AegisFloatingOverlay';
+import {
+  AegisLearningCenter,
+  GlobalCommandPalette,
+} from './components/AegisLearningAndSearch';
+import {
+  AegisOmniswarmControlCenter,
+  AegisMiroFishSimulationStudio,
+} from './components/AegisOmniswarmPanels';
+import type {
+  AgentDepartmentId,
+  ResourceSchedulerMode,
+  SwarmWorkflowPattern,
+} from './core/omniswarmEngine';
+import {
+  AegisEngineeringWorkspaces,
+  type EngineeringWorkspaceTabId,
+} from './components/AegisEngineeringWorkspaces';
+import type {
+  ForgeBuildJob,
+  InferenceBenchmarkRun,
+  RoboticsGeneratedProject,
+  RoboticsSimulationTelemetry,
+  ScreenExplanationCapture,
+  HardwareResourceProfileId,
+  AegisCustomizationPreferences,
+} from './core/engineeringOsEngine';
+
+type PrimaryWorkspace =
+  | 'jarvis-panel'
+  | 'learning'
+  | 'omniswarm'
+  | 'mirofish'
+  | EngineeringWorkspaceTabId
+  | ExecutiveTabId;
+
+export function App() {
+  const [state, setState] = useState<AegisUnifiedState | null>(null);
+  const [geminiConfigured, setGeminiConfigured] = useState<boolean>(false);
+  const [sseConnected, setSseConnected] = useState<boolean>(false);
+  const [lastSseEvent, setLastSseEvent] = useState<string>('audit.verified');
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
+
+  const [auditVerification, setAuditVerification] = useState<{
+    valid: boolean;
+    totalEvents: number;
+    headHash: string;
+    brokenAtIndex?: number;
+    verifiedAt: string;
+  } | null>(null);
+  const [doctor, setDoctor] = useState<{
+    overallStatus: TruthfulStatus;
+    checks: { id: string; subsystem: string; status: TruthfulStatus; detail: string }[];
+    resourceBudgets: { component: string; state: string; memoryBudgetMb: number; currentMb: number }[];
+  } | null>(null);
+
+  const [workspace, setWorkspace] = useState<PrimaryWorkspace>('jarvis-panel');
+  const [jarvisPage, setJarvisPage] = useState<JarvisPageId>('home');
+  const [statusBanner, setStatusBanner] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [avatarAct, setAvatarAct] = useState<{
+    name: 'wave' | 'hype' | 'upset' | 'remind' | 'motivate';
+    seq: number;
+  } | null>(null);
+
+  const triggerAct = useCallback((name: 'wave' | 'hype' | 'upset' | 'remind' | 'motivate') => {
+    setAvatarAct((prev) => ({ name, seq: (prev?.seq || 0) + 1 }));
+  }, []);
+
+  const showBanner = useCallback((text: string, bad = false) => {
+    setStatusBanner({ text, bad });
+  }, []);
+
+  const fetchState = useCallback(async () => {
+    try {
+      const res = await fetch('/api/aegis/state');
+      const data = await res.json();
+      if (data.ok) {
+        setState(data.state);
+        setGeminiConfigured(Boolean(data.geminiConfigured));
+        setAuditVerification(data.auditVerification);
+        setDoctor(data.doctor);
+      }
+    } catch (err) {
+      console.error('Failed to fetch AEGIS state:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchState();
+  }, [fetchState]);
+
+  // Connect Unified SSE Event Stream (/api/aegis/events/stream)
+  useEffect(() => {
+    const es = new EventSource('/api/aegis/events/stream');
+    es.addEventListener('connected', () => {
+      setSseConnected(true);
+    });
+    const eventNames = [
+      'overlay.updated',
+      'learning.updated',
+      'project.indexed',
+      'gemini.interaction',
+      'chat.routed',
+      'mission.updated',
+      'capability.invoked',
+      'approval.decided',
+      'pentagi.updated',
+      'ryoku.action',
+      'audit.verified',
+      'omniswarm.mission.executed',
+      'omniswarm.agent.toggled',
+      'omniswarm.team.created',
+      'omniswarm.scheduler.updated',
+      'omniswarm.security.probed',
+      'mirofish.project.created',
+      'mirofish.round.stepped',
+      'mirofish.deep_interaction',
+      'os.forge.built',
+      'os.inference.benchmarked',
+      'os.inference.download_requested',
+      'os.robotics.simulated',
+      'os.robotics.curriculum_updated',
+      'os.robotics.project_generated',
+      'os.world.layer_toggled',
+      'os.finance.portfolio_updated',
+      'os.desktop.screen_explained',
+      'os.hardware.profile_switched',
+      'os.customization.updated',
+      'os.automation.executed',
+    ];
+    for (const evName of eventNames) {
+      es.addEventListener(evName, () => {
+        setLastSseEvent(evName);
+      });
+    }
+    es.onerror = () => {
+      setSseConnected(false);
+    };
+    return () => {
+      es.close();
+    };
+  }, []);
+
+  const handleUpdateOverlay = useCallback(
+    async (patch: Partial<OverlayConfig> & { toggleContextId?: string }) => {
+      const res = await fetch('/api/aegis/overlay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setState(data.state);
+      }
+    },
+    []
+  );
+
+  // Global keyboard shortcuts:
+  // - Ctrl+K / Cmd+K -> Global Search & Command Palette
+  // - Alt+Shift+A -> Toggle Always-Floating Overlay visibility
+  // - Alt+Shift+C -> Toggle Overlay Click-Through / Interactive recovery
+  // - Alt+Shift+E -> Toggle Overlay Compact / Expanded Gemini Chat
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      } else if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        if (state) {
+          handleUpdateOverlay({ visible: !state.overlay.visible });
+        }
+      } else if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        if (state) {
+          const nextClickThrough = !state.overlay.clickThrough;
+          handleUpdateOverlay({
+            clickThrough: nextClickThrough,
+            interactive: !nextClickThrough,
+          });
+          showBanner(
+            nextClickThrough
+              ? 'Overlay Click-Through ENABLED (waylandInputRegionMode=EMPTY_CLICK_THROUGH_REGION). Press Alt+Shift+C to recover interactive mode.'
+              : 'Overlay Interactive Mode RECOVERED (waylandInputRegionMode=FULL_PANEL_RECT).'
+          );
+        }
+      } else if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'e') {
+        e.preventDefault();
+        if (state) {
+          handleUpdateOverlay({
+            visible: true,
+            mode: state.overlay.mode === 'compact' ? 'expanded' : 'compact',
+          });
+        }
+      } else if (e.altKey && e.shiftKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        setWorkspace('customization-os');
+        showBanner('Explain My Screen triggered (Alt+Shift+S): Select active window to capture & redact locally.');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [state, handleUpdateOverlay, showBanner]);
+
+  const handleSendGeminiStream = async (input: {
+    prompt: string;
+    model: 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite';
+    privacyTier: PrivacyTier;
+    onDelta: (chunk: string) => void;
+  }): Promise<{ reply: string; blockedError?: string }> => {
+    const res = await fetch('/api/aegis/gemini/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt: input.prompt,
+        model: input.model,
+        privacyTier: input.privacyTier,
+        consentEgress: true,
+      }),
+    });
+
+    if (!res.body) {
+      return { reply: '', blockedError: 'Empty response stream from server' };
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let finalReply = '';
+    let blockedError: string | undefined;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n\n');
+      buffer = lines.pop() || '';
+
+      for (const block of lines) {
+        const dataLine = block
+          .split('\n')
+          .find((l) => l.startsWith('data: '));
+        if (!dataLine) continue;
+        try {
+          const parsed = JSON.parse(dataLine.slice(6));
+          if (parsed.type === 'step.delta' && parsed.delta?.text) {
+            input.onDelta(parsed.delta.text);
+            finalReply += parsed.delta.text;
+          } else if (parsed.type === 'interaction.error') {
+            blockedError = parsed.error;
+            triggerAct('upset');
+            showBanner(parsed.error, true);
+          } else if (parsed.type === 'interaction.completed') {
+            if (parsed.state) {
+              setState(parsed.state);
+            }
+            triggerAct('wave');
+            fetchState();
+          }
+        } catch {
+          // ignore malformed chunk
+        }
+      }
+    }
+
+    return { reply: finalReply, blockedError };
+  };
+
+  // Continuous Learning & Project Indexer Handlers
+  const handleRecordLearningSignal = async (payload: {
+    category: LearningCategory;
+    title: string;
+    summary: string;
+    source: string;
+    projectId?: string;
+  }) => {
+    const res = await fetch('/api/aegis/learning/signal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        data.accepted
+          ? `Recorded learning signal "${payload.title}" (${payload.category}).`
+          : `Quarantined by L5 Policy Gate: ${data.reason}`,
+        !data.accepted
+      );
+      fetchState();
+    }
+  };
+
+  const handleReviewLearningCandidate = async (
+    candidateId: string,
+    decision: 'APPROVE' | 'REJECT'
+  ) => {
+    const res = await fetch(`/api/aegis/learning/candidates/${candidateId}/review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Learning candidate ${candidateId} ${decision}D.`);
+      fetchState();
+    }
+  };
+
+  const handleSubmitLearningFeedback = async (payload: {
+    targetId: string;
+    kind: ExplicitFeedbackEntry['kind'];
+    comment: string;
+  }) => {
+    const res = await fetch('/api/aegis/learning/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Applied explicit feedback (${payload.kind}) to Continuous Learning profile.`);
+      fetchState();
+    }
+  };
+
+  const handleTransitionSkill = async (
+    skillId: string,
+    targetState: SkillLifecycleState,
+    reason?: string
+  ) => {
+    const res = await fetch(`/api/aegis/learning/skills/${skillId}/transition`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetState, reason }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Skill ${data.skill.name} transitioned to ${data.skill.lifecycleState.toUpperCase()}.`);
+      fetchState();
+    }
+  };
+
+  const handleRunLearningEvaluation = async (simulateRegression = false) => {
+    const res = await fetch('/api/aegis/learning/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ simulateRegression }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(data.run.notes, data.run.regressionDetected);
+      fetchState();
+    }
+  };
+
+  const handleRollbackLearningVersion = async (versionTag: string) => {
+    const res = await fetch('/api/aegis/learning/rollback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ versionTag }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Rolled back Continuous Learning profile to ${data.activeVersionTag}.`);
+      fetchState();
+    }
+  };
+
+  const handleUpdateLearningControls = async (payload: {
+    paused?: boolean;
+    excludedProjects?: string[];
+    deletePreferenceId?: string;
+  }) => {
+    const res = await fetch('/api/aegis/learning/controls', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Updated Continuous Learning controls (paused=${data.learning.paused}).`);
+      fetchState();
+    }
+  };
+
+  const handleRegisterProject = async (payload: {
+    name: string;
+    rootPath: string;
+    repoUrl?: string;
+  }) => {
+    const res = await fetch('/api/aegis/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Registered & indexed project "${data.project.name}".`);
+      fetchState();
+    }
+  };
+
+  const handleReindexProject = async (projectId: string) => {
+    const res = await fetch(`/api/aegis/projects/${projectId}/index`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Incremental SHA-256 index complete: ${data.indexedCount} updated, ${data.skippedUnchangedCount} unchanged skipped.`
+      );
+      fetchState();
+    }
+  };
+
+  const handleRemoveProject = async (projectId: string) => {
+    const res = await fetch(`/api/aegis/projects/${projectId}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Removed project ${projectId} from code index.`);
+      fetchState();
+    }
+  };
+
+  const handleGlobalSearch = async (query: string): Promise<GlobalSearchResultItem[]> => {
+    const res = await fetch(`/api/aegis/search?q=${encodeURIComponent(query)}`);
+    const data = await res.json();
+    return data.ok ? data.results : [];
+  };
+
+  const handleNavigateSearchTarget = (targetView: string) => {
+    if (targetView === 'jarvis:memory') {
+      setWorkspace('jarvis-panel');
+      setJarvisPage('memory');
+    } else if (targetView === 'jarvis:skills') {
+      setWorkspace('jarvis-panel');
+      setJarvisPage('abilities');
+    } else if (targetView === 'jarvis:home') {
+      setWorkspace('jarvis-panel');
+      setJarvisPage('home');
+    } else if (targetView === 'aegis:learning' || targetView === 'aegis:memory-graph') {
+      setWorkspace('learning');
+    } else if (targetView === 'aegis:missions') {
+      setWorkspace('missions');
+    } else if (targetView === 'aegis:agentmoe' || targetView === 'aegis:omniswarm') {
+      setWorkspace('omniswarm');
+    } else if (targetView === 'aegis:mirofish') {
+      setWorkspace('mirofish');
+    } else if (targetView === 'aegis:robotics-lab') {
+      setWorkspace('robotics-lab');
+    } else if (targetView === 'aegis:software-forge') {
+      setWorkspace('software-forge');
+    } else if (targetView === 'aegis:world-observatory') {
+      setWorkspace('world-observatory');
+    } else if (targetView === 'aegis:governance') {
+      setWorkspace('governance');
+    }
+  };
+
+  const handleJarvisAction = async (payload: Record<string, unknown>) => {
+    const res = await fetch('/api/aegis/jarvis/action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      if (data.note?.text) {
+        showBanner(data.note.text, data.note.bad);
+      }
+      fetchState();
+    }
+  };
+
+  const handleIngestMemory = async (payload: {
+    tier: MemoryTier;
+    content: string;
+    source: string;
+    privacyTier: PrivacyTier;
+    trustLevel?: 'TRUSTED_USER' | 'UNTRUSTED_RETRIEVED';
+  }) => {
+    const res = await fetch('/api/aegis/memory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        data.conflictDetected
+          ? `Memory conflict detected against existing policy (${data.record.conflictsWith}). Marked CONFLICT for operator review.`
+          : `Ingested memory record ${data.record.id} (${data.record.tier}).`,
+        data.conflictDetected
+      );
+      fetchState();
+    }
+  };
+
+  const handleReviewMemory = async (
+    id: string,
+    action: 'APPROVE' | 'REJECT' | 'RESOLVE',
+    resolutionText?: string
+  ) => {
+    const res = await fetch(`/api/aegis/memory/${id}/review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, resolutionText }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Memory ${id} reviewed (${action}).`);
+      fetchState();
+    }
+  };
+
+  const handleDeleteMemory = async (id: string) => {
+    const res = await fetch(`/api/aegis/memory/${id}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Forgot memory record ${id}.`);
+      fetchState();
+    }
+  };
+
+  const handleSendChat = async (payload: {
+    prompt: string;
+    privacyTier: PrivacyTier;
+    requestedModel: string;
+    consentEgress: boolean;
+  }) => {
+    const res = await fetch('/api/aegis/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      fetchState();
+      if (!data.result.allowed) {
+        triggerAct('upset');
+        showBanner(data.result.reason, true);
+      } else {
+        triggerAct('wave');
+      }
+      return { allowed: data.result.allowed, reason: data.result.reason };
+    }
+    return { allowed: false, reason: data.error || 'Chat request failed' };
+  };
+
+  const handleCreateMission = async (payload: {
+    title: string;
+    goal: string;
+    privacyTier: PrivacyTier;
+    targetFilePath: string;
+  }) => {
+    const res = await fetch('/api/aegis/missions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Created Four-C Mission "${data.mission.title}" — gated by L5 single-use approval lease ${data.approvalLease?.id}.`
+      );
+      fetchState();
+    }
+  };
+
+  const handleInvokeCapability = async (payload: {
+    capabilityId: string;
+    params: Record<string, unknown>;
+    approvalId?: string;
+  }) => {
+    const res = await fetch('/api/aegis/capabilities/invoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      fetchState();
+      if (data.result.status === 'DENIED') {
+        showBanner(`L5 Denied ${payload.capabilityId}: ${data.result.reason}`, true);
+      } else if (data.result.status === 'PENDING_APPROVAL') {
+        showBanner(
+          `L5 Held ${payload.capabilityId}: Created single-use approval lease ${data.result.approvalLease?.id}.`
+        );
+      } else {
+        showBanner(`L5 Executed & Independently Verified ${payload.capabilityId}.`);
+      }
+      return data.result;
+    }
+    return { status: 'DENIED', reason: data.error };
+  };
+
+  const handleDecideApproval = async (
+    id: string,
+    decision: 'APPROVED' | 'DENIED',
+    reason: string
+  ) => {
+    const res = await fetch(`/api/aegis/approvals/${id}/decide`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision, reason }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`L5 Approval Lease ${id} ${decision}.`);
+      triggerAct(decision === 'APPROVED' ? 'hype' : 'wave');
+      fetchState();
+    }
+  };
+
+  const handleDelegateAgent = async (agentId: string, taskTitle: string) => {
+    const res = await fetch('/api/aegis/agentmoe/delegate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agentId, taskTitle }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Delegated task to ${data.agent.name}.`);
+      fetchState();
+    }
+  };
+
+  const handleCreatePentagi = async (payload: {
+    name: string;
+    targetAllowlist: string[];
+    authorizationBasis: string;
+    dockerInside: boolean;
+  }) => {
+    const res = await fetch('/api/aegis/pentagi/engagements', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      triggerAct('upset');
+      showBanner(`[${data.errorCode || 'SECURITY_GATE'}] ${data.error}`, true);
+      fetchState();
+      return { ok: false, error: data.error, errorCode: data.errorCode };
+    }
+    setState(data.state);
+    showBanner(
+      `Scoped PentAGI engagement "${data.engagement.name}" created (DOCKER_INSIDE=false). Waiting for L5 approval lease ${data.approvalLease.id}.`
+    );
+    fetchState();
+    return { ok: true };
+  };
+
+  const handleControlPentagi = async (
+    id: string,
+    action: 'START' | 'PAUSE' | 'STOP' | 'EXPORT_TO_MEMORY'
+  ) => {
+    const res = await fetch(`/api/aegis/pentagi/engagements/${id}/control`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        action === 'EXPORT_TO_MEMORY'
+          ? `Exported ${data.importedMemories?.length || 0} PentAGI findings into AEGIS L4 Memory.`
+          : `PentAGI engagement ${id}: ${action} completed.`
+      );
+      fetchState();
+    } else {
+      showBanner(data.error || 'PentAGI action failed', true);
+    }
+  };
+
+  const handleRyokuAction = async (payload: Record<string, unknown>) => {
+    const res = await fetch('/api/aegis/ryoku/action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      if (data.approvalLease) {
+        showBanner(
+          `Hyprland window move requires L5 approval lease ${data.approvalLease.id}.`
+        );
+      } else {
+        showBanner(`Ryoku desktop updated (${String(payload.action)}).`);
+      }
+      fetchState();
+    }
+  };
+
+  const handleEmergencyStop = async () => {
+    const res = await fetch('/api/aegis/desktop/emergency-stop', {
+      method: 'POST',
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      triggerAct('upset');
+      showBanner(
+        'EMERGENCY STOP TRIGGERED: Halted all active agent workers, PentAGI containers, and audio/screen sensors.',
+        true
+      );
+      fetchState();
+    }
+  };
+
+  const handleVerifyAudit = async () => {
+    const res = await fetch('/api/aegis/audit/verify', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      setAuditVerification(data.verification);
+      showBanner(
+        `Verified SHA-256 Audit Chain (${data.verification.totalEvents} events · Head: ${data.verification.headHash.slice(0, 14)}… · Valid: ${data.verification.valid})`
+      );
+    }
+  };
+
+  const handleCreateBackup = async (label: string) => {
+    const res = await fetch('/api/aegis/backup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Created verified snapshot "${data.snapshot.label}" (${data.snapshot.id}).`);
+      fetchState();
+    }
+  };
+
+  const handleRestoreBackup = async (snapshotId: string) => {
+    const res = await fetch('/api/aegis/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ snapshotId }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Restored verified snapshot ${data.restored.id} (${data.restored.label}) — post-restore SHA-256 audit chain valid.`
+      );
+      fetchState();
+    }
+  };
+
+  // Omniswarm 120-Agent Workforce & MiroFish/OASIS 5-Stage Simulation Handlers
+  const handleLaunchOmniswarmMission = async (payload: {
+    title: string;
+    goal: string;
+    workflowPattern: SwarmWorkflowPattern;
+    privacyTier: PrivacyTier;
+    tokenBudget: number;
+  }) => {
+    const res = await fetch('/api/aegis/omniswarm/missions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      triggerAct('hype');
+      showBanner(
+        `Executed 7-stage ${data.mission.workflowPattern} mission "${data.mission.title}" (${data.mission.tokensUsed} tokens · Evidence Score: ${Math.round((data.mission.consensus?.evidenceWeightedScore || 0.98) * 100)}%).`
+      );
+      fetchState();
+    } else {
+      showBanner(data.error || 'Omniswarm mission failed', true);
+    }
+  };
+
+  const handleToggleOmniswarmAgent = async (agentId: string, enabled: boolean) => {
+    const res = await fetch(`/api/aegis/omniswarm/agents/${agentId}/toggle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Agent ${data.agent.name} (${data.agent.id}) ${data.agent.enabled ? 'ENABLED' : 'DISABLED'}.`);
+      fetchState();
+    }
+  };
+
+  const handleCreateOmniswarmTeam = async (payload: {
+    name: string;
+    department: AgentDepartmentId;
+    leadAgentId: string;
+    memberAgentIds: string[];
+    workPolicy: string;
+    modelPolicy: string;
+    maxConcurrency: number;
+  }) => {
+    const res = await fetch('/api/aegis/omniswarm/teams', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Registered custom specialist team "${data.team.name}".`);
+      fetchState();
+    }
+  };
+
+  const handleUpdateOmniswarmScheduler = async (payload: {
+    mode?: ResourceSchedulerMode;
+    maxConcurrentWorkers?: number;
+  }) => {
+    const res = await fetch('/api/aegis/omniswarm/scheduler', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Updated Resource-Aware Worker Pool Scheduler: mode=${data.scheduler.mode} (${data.scheduler.maxConcurrentWorkers} active concurrent workers).`
+      );
+      fetchState();
+    }
+  };
+
+  const handleRunOmniswarmSecurityProbe = async () => {
+    const res = await fetch('/api/aegis/omniswarm/security-probe', {
+      method: 'POST',
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Multi-Agent Security & Simulation Isolation Probe: ${data.checks.length}/6 Checks PASSED (allPassed=${data.allPassed}).`
+      );
+      fetchState();
+      return { allPassed: data.allPassed, checks: data.checks };
+    }
+    return null;
+  };
+
+  const handleCreateMiroFishProject = async (payload: {
+    name: string;
+    scenarioDescription: string;
+    seedTitle: string;
+    seedContent: string;
+    totalRounds: number;
+  }) => {
+    const res = await fetch('/api/aegis/mirofish/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Created MiroFish Simulation Project "${data.project.name}" (${data.project.entities.length} entities, ${data.project.personas.length} synthetic personas).`
+      );
+      fetchState();
+    }
+  };
+
+  const handleStepMiroFishRound = async (projectId: string, roundsToRun = 1) => {
+    const res = await fetch(`/api/aegis/mirofish/projects/${projectId}/step`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roundsToRun }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Executed OASIS v0.2.6 Round ${data.project.currentRound}: ${data.eventsAddedCount} simulated social interactions + ReportAgent scenario rehearsal synthesis updated.`
+      );
+      fetchState();
+    }
+  };
+
+  const handleInteractMiroFish = async (payload: {
+    projectId: string;
+    targetType: 'SYNTHETIC_PERSONA' | 'REPORT_AGENT' | 'COUNTERFACTUAL_BRANCH';
+    targetId: string;
+    question: string;
+  }) => {
+    const res = await fetch(`/api/aegis/mirofish/projects/${payload.projectId}/interact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Stage 5 Deep Interaction completed with ${data.interaction.targetName}.`);
+      fetchState();
+    }
+  };
+
+  // Engineering OS Handlers (Software Forge, AI Inference Lab, Robotics Lab, World Observatory, Screen Explanation, Customization)
+  const handleRunForgeBuild = async (payload: {
+    title: string;
+    userGoal: string;
+    templateType: ForgeBuildJob['templateType'];
+    targetRepoPath?: string;
+  }) => {
+    const res = await fetch('/api/aegis/os/forge/build', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      triggerAct('hype');
+      showBanner(
+        `Software Forge completed isolated branch "${data.job.isolatedBranch}" (${data.job.patches.length} typed patches · Tests & Secret Scan PASS).`
+      );
+      fetchState();
+    } else {
+      showBanner(data.error || 'Software Forge build failed', true);
+    }
+  };
+
+  const handleRunInferenceBenchmark = async (payload: {
+    modelId: string;
+    promptCategory: InferenceBenchmarkRun['promptCategory'];
+    customPrompt?: string;
+  }) => {
+    const res = await fetch('/api/aegis/os/inference/benchmark', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `AI Inference Lab benchmarked ${data.benchmark.modelName}: ${data.benchmark.tokensPerSecond} tok/s (TTFT ${data.benchmark.timeToFirstTokenMs}ms).`
+      );
+      fetchState();
+    }
+  };
+
+  const handleRequestModelDownload = async (modelId: string) => {
+    const res = await fetch('/api/aegis/os/inference/request-download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modelId }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `No automatic model downloads: Created L5 approval lease ${data.approvalLease.id} for ${data.model.name} (${data.model.downloadSizeGb} GB).`
+      );
+      fetchState();
+    }
+  };
+
+  const handleRunRoboticsSim = async (payload: {
+    robotType?: RoboticsSimulationTelemetry['robotType'];
+    kp: number;
+    ki: number;
+    kd: number;
+    targetSetpointDeg: number;
+    theta2Deg?: number;
+  }) => {
+    const res = await fetch('/api/aegis/os/robotics/simulate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Simulated ${data.telemetry.robotType} (Kp=${data.telemetry.kp}, Ki=${data.telemetry.ki}, Kd=${data.telemetry.kd}): Rise=${data.telemetry.riseTimeMs}ms, Overshoot=${data.telemetry.overshootPct}% [SIMULATED_ONLY_NOT_PHYSICAL].`
+      );
+      fetchState();
+    }
+  };
+
+  const handleToggleRoboticsStage = async (stageNumber: number, completed: boolean) => {
+    const res = await fetch('/api/aegis/os/robotics/curriculum/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stageNumber, completed }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Robotics Stage ${data.stage.stageNumber} (${data.stage.title}) marked ${data.stage.completed ? 'COMPLETE' : 'IN PROGRESS'}.`
+      );
+      fetchState();
+    }
+  };
+
+  const handleGenerateRoboticsProject = async (payload: {
+    templateId: RoboticsGeneratedProject['templateId'];
+    customTitle?: string;
+  }) => {
+    const res = await fetch('/api/aegis/os/robotics/generate-project', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      triggerAct('hype');
+      showBanner(
+        `Generated simulation-first robotics project "${data.project.title}" (${data.project.voltageClass} · ${data.project.billOfMaterials.length} BOM items).`
+      );
+      fetchState();
+    }
+  };
+
+  const handleToggleGlobeLayer = async (layerId: string) => {
+    const res = await fetch('/api/aegis/os/world/layer-toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ layerId }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `World Observatory layer "${data.layer.name}" (${data.layer.freshnessClass}) ${data.layer.enabled ? 'ENABLED' : 'HIDDEN'}.`
+      );
+      fetchState();
+    }
+  };
+
+  const handleAddPortfolioPosition = async (payload: {
+    symbol: string;
+    shares: number;
+    thesisNote: string;
+  }) => {
+    const res = await fetch('/api/aegis/os/finance/portfolio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Added educational paper simulation entry: ${data.position.shares} units of ${data.position.symbol} (autoTradingAllowed=false).`
+      );
+      fetchState();
+    }
+  };
+
+  const handleExplainScreen = async (payload: {
+    selectedWindowTitle: string;
+    windowSampleContent: string;
+    userQuestion: string;
+    retentionPolicy: ScreenExplanationCapture['retentionPolicy'];
+    externalModelConsentGranted: boolean;
+  }) => {
+    const res = await fetch('/api/aegis/os/desktop/explain-screen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Explain My Screen completed for "${data.capture.selectedWindowTitle}" (${data.capture.secretsRedactedCount} secrets auto-redacted · retention=${data.capture.retentionPolicy}).`
+      );
+      fetchState();
+    }
+  };
+
+  const handleSetHardwareProfile = async (profile: HardwareResourceProfileId) => {
+    const res = await fetch('/api/aegis/os/hardware/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Switched Hardware Doctor Profile to ${data.profile} (maxActiveModelWorkers=${data.telemetry.maxActiveModelWorkers}).`
+      );
+      fetchState();
+    }
+  };
+
+  const handleUpdateCustomization = async (patch: Partial<AegisCustomizationPreferences>) => {
+    const res = await fetch('/api/aegis/os/customization', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(
+        `Updated Customization Studio preferences (Theme=${data.customization.themeMode}, Density=${data.customization.density}).`
+      );
+      fetchState();
+    }
+  };
+
+  const handleRunAutomationWorkflow = async (workflowId: string) => {
+    const res = await fetch('/api/aegis/os/automation/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workflowId }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setState(data.state);
+      showBanner(`Executed governed automation workflow "${data.workflow.name}".`);
+      fetchState();
+    }
+  };
+
+  if (!state || !auditVerification || !doctor) {
+    return (
+      <div className="min-h-screen bg-[#051214] text-[#ecfdf8] flex items-center justify-center font-mono text-sm">
+        Initializing AEGIS Personal Intelligence & Engineering OS (Jarvis UI + L1–L6 Core + 120-Agent Workforce + Robotics Lab + Software Forge + World Observatory)…
+      </div>
+    );
+  }
+
+  const pendingApprovals = state.approvals.filter((a) => a.status === 'PENDING').length;
+  const pendingLearningCandidates = state.learning.candidates.filter(
+    (c) => c.status === 'PENDING_REVIEW'
+  ).length;
+
+  const WORKSPACE_TABS: { id: PrimaryWorkspace; label: string; badge?: number }[] = [
+    { id: 'jarvis-panel', label: 'Command Centre (Jarvis 11 Pages)' },
+    { id: 'robotics-lab', label: 'Robotics Lab (20 Stages & Sim)', badge: 20 },
+    { id: 'software-forge', label: 'Software Forge', badge: state.engineeringOs.softwareForge.jobs.length },
+    { id: 'ai-inference-lab', label: 'AI Inference Lab', badge: state.engineeringOs.aiInferenceLab.modelCatalogue.length },
+    { id: 'world-observatory', label: 'World Observatory & Markets', badge: state.engineeringOs.worldObservatory.globeLayers.length },
+    { id: 'omniswarm', label: 'Agent Workforce (120)', badge: state.omniswarm.workforceSize },
+    { id: 'mirofish', label: 'MiroFish & OASIS Sim', badge: state.omniswarm.mirofishProjects.length },
+    { id: 'learning', label: 'Knowledge & Learning', badge: pendingLearningCandidates },
+    { id: 'customization-os', label: 'Desktop, Linux & Customization' },
+    { id: 'command', label: 'L3 Router & Chat' },
+    { id: 'missions', label: 'L6 Four-C Sandbox' },
+    { id: 'pentagi', label: 'PentAGI Security Lab' },
+    { id: 'ryoku', label: 'Ryoku & Quickshell' },
+    { id: 'governance', label: 'L5 Approvals & Audit', badge: pendingApprovals },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#051214] text-[#ecfdf8] flex flex-col">
+      {/* ================================================================= */}
+      {/* ALWAYS-FLOATING TRANSPARENT OVERLAY (With Real Click-Through)     */}
+      {/* ================================================================= */}
+      <AegisFloatingOverlay
+        state={state}
+        geminiConfigured={geminiConfigured}
+        onUpdateOverlay={handleUpdateOverlay}
+        onSendGeminiStream={handleSendGeminiStream}
+        onOpenMainWindowTab={(tab) => setWorkspace(tab as PrimaryWorkspace)}
+      />
+
+      {/* ================================================================= */}
+      {/* GLOBAL SEARCH & COMMAND PALETTE (Ctrl+K)                          */}
+      {/* ================================================================= */}
+      <GlobalCommandPalette
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        onSearch={handleGlobalSearch}
+        onNavigateTarget={handleNavigateSearchTarget}
+        onQuickCommand={(cmd) => {
+          if (cmd === 'TOGGLE_OVERLAY') {
+            handleUpdateOverlay({ visible: !state.overlay.visible });
+          } else if (cmd === 'TOGGLE_CLICK_THROUGH') {
+            handleUpdateOverlay({
+              clickThrough: !state.overlay.clickThrough,
+              interactive: state.overlay.clickThrough,
+            });
+          } else if (cmd === 'VERIFY_AUDIT') {
+            handleVerifyAudit();
+          } else if (cmd === 'RUN_BENCHMARK') {
+            handleRunLearningEvaluation(false);
+          }
+        }}
+      />
+
+      {/* ================================================================= */}
+      {/* PERSISTENT JARVIS COMPANION HEADER & RYOKU TOP BAR CONTROLS       */}
+      {/* ================================================================= */}
+      <header className="border-b border-[#78ffe2]/20 bg-[#071a1c]/95 sticky top-0 z-30 backdrop-blur-md">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+          {/* Left: Live 60fps Ordered-Dither Jarvis Companion + Title & Status */}
+          <div className="flex items-center gap-4">
+            <div
+              onClick={() => triggerAct('wave')}
+              title="Click to make Jarvis wave"
+              className="rounded-lg bg-[#051214] border border-[#78ffe2]/30 p-1 cursor-pointer shrink-0"
+            >
+              <JarvisDitherAvatar
+                look={state.jarvis.look}
+                size={state.jarvis.size}
+                width={76}
+                height={62}
+                busy={state.jarvis.busy}
+                actTrigger={avatarAct}
+              />
+            </div>
+
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    state.ryoku.emergencyStopTriggered
+                      ? 'bg-rose-500'
+                      : 'bg-[#78ffe2] shadow-[0_0_10px_#78ffe2]'
+                  }`}
+                />
+                <h1 className="font-doto text-2xl tracking-wide text-[#ecfdf8]">
+                  {state.jarvis.name}
+                </h1>
+                <span className="font-mono text-xs text-[#78ffe2]/80 tabular-nums">
+                  v{state.platformVersion} · AEGIS Unified Executive
+                </span>
+                <span
+                  title="Unified SSE Event Bus (/api/aegis/events/stream)"
+                  className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#051214] border border-[#78ffe2]/25 text-[10px] font-mono text-[#78ffe2]"
+                >
+                  <Radio className={`w-3 h-3 ${sseConnected ? 'text-emerald-400' : 'text-amber-400'}`} />
+                  SSE: {lastSseEvent}
+                </span>
+              </div>
+              <p className="text-xs font-mono text-[#ecfdf8]/70 mt-0.5">
+                {state.jarvis.status.text} · Ryoku {state.ryoku.compositor} WS {state.ryoku.activeWorkspace} · Learning: {state.learning.activeVersionTag}
+              </p>
+            </div>
+          </div>
+
+          {/* Right: Search (Ctrl+K), Overlay Recovery Controls, Audit Badge & Emergency Stop */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Global Search & Command Palette Button (Ctrl+K) */}
+            <button
+              type="button"
+              data-testid="open-command-palette-btn"
+              onClick={() => setCommandPaletteOpen(true)}
+              className="px-2.5 py-1.5 rounded bg-[#051214] border border-[#78ffe2]/30 text-xs font-mono flex items-center gap-1.5 text-[#ecfdf8]/85 hover:border-[#78ffe2] cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5 text-[#78ffe2]" />
+              <span>Search / Cmd</span>
+              <kbd className="px-1.5 py-0.2 rounded bg-[#78ffe2]/15 text-[#78ffe2] text-[10px]">
+                Ctrl+K
+              </kbd>
+            </button>
+
+            {/* Floating Overlay Show/Hide Toggle */}
+            <button
+              type="button"
+              data-testid="topbar-overlay-toggle"
+              onClick={() => handleUpdateOverlay({ visible: !state.overlay.visible })}
+              className={`px-2.5 py-1.5 rounded border text-xs font-mono flex items-center gap-1.5 cursor-pointer ${
+                state.overlay.visible
+                  ? 'bg-[#78ffe2]/15 border-[#78ffe2]/50 text-[#78ffe2]'
+                  : 'bg-[#051214] border-[#78ffe2]/25 text-[#ecfdf8]/65'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>{state.overlay.visible ? 'Overlay: ON' : 'Overlay: OFF'}</span>
+            </button>
+
+            {/* Ryoku Bar Click-Through Recovery Control (Always clickable even when overlay is in click-through mode!) */}
+            <button
+              type="button"
+              data-testid="topbar-click-through-recover"
+              onClick={() =>
+                handleUpdateOverlay({
+                  clickThrough: !state.overlay.clickThrough,
+                  interactive: state.overlay.clickThrough,
+                  visible: true,
+                })
+              }
+              className={`px-2.5 py-1.5 rounded border text-xs font-mono flex items-center gap-1.5 cursor-pointer ${
+                state.overlay.clickThrough
+                  ? 'bg-amber-500/25 border-amber-400 text-amber-200 font-semibold animate-pulse'
+                  : 'bg-[#051214] border-[#78ffe2]/25 text-[#ecfdf8]/75 hover:border-[#78ffe2]'
+              }`}
+            >
+              <MousePointerClick className="w-3.5 h-3.5" />
+              <span>
+                {state.overlay.clickThrough
+                  ? 'CLICK-THROUGH ON · Recover (Alt+Shift+C)'
+                  : 'Interactive Overlay'}
+              </span>
+            </button>
+
+            {/* SHA-256 Audit Chain Indicator */}
+            <button
+              type="button"
+              onClick={() => setWorkspace('governance')}
+              className="px-3 py-1.5 rounded bg-[#051214] border border-[#78ffe2]/30 text-xs font-mono flex items-center gap-1.5 text-[#78ffe2] hover:border-[#78ffe2] cursor-pointer tabular-nums"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>
+                L5 SHA-256: {auditVerification.valid ? 'VALID' : 'BROKEN'} ({auditVerification.totalEvents})
+              </span>
+            </button>
+
+            {/* Emergency Stop Button */}
+            <button
+              type="button"
+              onClick={handleEmergencyStop}
+              className="px-3 py-1.5 rounded bg-rose-950/70 border border-rose-500/60 text-rose-200 hover:bg-rose-900/80 text-xs font-mono font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <AlertOctagon className="w-3.5 h-3.5 text-rose-400" />
+              Emergency Stop
+            </button>
+          </div>
+        </div>
+
+        {/* Workspace Navigation Bar */}
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pb-2.5 flex flex-wrap items-center gap-1.5">
+          {WORKSPACE_TABS.map((tab) => {
+            const active = workspace === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                data-testid={`nav-${tab.id}`}
+                onClick={() => setWorkspace(tab.id)}
+                className={`px-3 py-1.5 rounded text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  active
+                    ? 'bg-[#78ffe2] text-[#051214] font-semibold shadow-[0_0_16px_rgba(120,255,226,0.25)]'
+                    : 'bg-[#051214]/70 text-[#ecfdf8]/75 border border-[#78ffe2]/20 hover:border-[#78ffe2]/50 hover:text-[#ecfdf8]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {tab.badge !== undefined && tab.badge > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded font-mono text-[11px] tabular-nums ${
+                      active
+                        ? 'bg-[#051214] text-[#78ffe2]'
+                        : 'bg-amber-400/20 text-amber-300 border border-amber-400/40'
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* Live Status Toast / Banner */}
+      {statusBanner && (
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3">
+          <div
+            role="status"
+            className={`px-4 py-2.5 rounded-lg border text-xs font-mono flex items-center justify-between gap-4 ${
+              statusBanner.bad
+                ? 'bg-rose-950/60 border-rose-400/60 text-rose-200'
+                : 'bg-[#0c292c] border-[#78ffe2]/45 text-[#78ffe2]'
+            }`}
+          >
+            <span>{statusBanner.text}</span>
+            <button
+              type="button"
+              onClick={() => setStatusBanner(null)}
+              className="text-xs underline opacity-75 hover:opacity-100 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* PRIMARY WORKSPACE CONTENT                                         */}
+      {/* ================================================================= */}
+      <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex-1">
+        {workspace === 'jarvis-panel' ? (
+          <JarvisControlPanels
+            state={state}
+            activePage={jarvisPage}
+            onSelectPage={setJarvisPage}
+            onJarvisAction={handleJarvisAction}
+            onIngestMemory={handleIngestMemory}
+            onReviewMemory={handleReviewMemory}
+            onDeleteMemory={handleDeleteMemory}
+            onTriggerAvatarAct={triggerAct}
+          />
+        ) : workspace === 'omniswarm' ? (
+          <AegisOmniswarmControlCenter
+            omniswarm={state.omniswarm}
+            onLaunchMission={handleLaunchOmniswarmMission}
+            onToggleAgent={handleToggleOmniswarmAgent}
+            onCreateTeam={handleCreateOmniswarmTeam}
+            onUpdateScheduler={handleUpdateOmniswarmScheduler}
+            onRunSecurityProbe={handleRunOmniswarmSecurityProbe}
+            onOpenMiroFishStudio={() => setWorkspace('mirofish')}
+          />
+        ) : workspace === 'mirofish' ? (
+          <AegisMiroFishSimulationStudio
+            omniswarm={state.omniswarm}
+            onCreateProject={handleCreateMiroFishProject}
+            onStepRound={handleStepMiroFishRound}
+            onDeepInteract={handleInteractMiroFish}
+          />
+        ) : workspace === 'learning' ? (
+          <AegisLearningCenter
+            state={state}
+            onRecordSignal={handleRecordLearningSignal}
+            onReviewCandidate={handleReviewLearningCandidate}
+            onSubmitFeedback={handleSubmitLearningFeedback}
+            onTransitionSkill={handleTransitionSkill}
+            onRunEvaluation={handleRunLearningEvaluation}
+            onRollbackVersion={handleRollbackLearningVersion}
+            onUpdateControls={handleUpdateLearningControls}
+            onRegisterProject={handleRegisterProject}
+            onReindexProject={handleReindexProject}
+            onRemoveProject={handleRemoveProject}
+          />
+        ) : workspace === 'robotics-lab' ||
+          workspace === 'software-forge' ||
+          workspace === 'ai-inference-lab' ||
+          workspace === 'world-observatory' ||
+          workspace === 'customization-os' ? (
+          <AegisEngineeringWorkspaces
+            activeWorkspace={workspace}
+            engineeringOs={state.engineeringOs}
+            onRunForgeBuild={handleRunForgeBuild}
+            onRunInferenceBenchmark={handleRunInferenceBenchmark}
+            onRequestModelDownload={handleRequestModelDownload}
+            onRunRoboticsSim={handleRunRoboticsSim}
+            onToggleRoboticsStage={handleToggleRoboticsStage}
+            onGenerateRoboticsProject={handleGenerateRoboticsProject}
+            onToggleGlobeLayer={handleToggleGlobeLayer}
+            onAddPortfolioPosition={handleAddPortfolioPosition}
+            onExplainScreen={handleExplainScreen}
+            onSetHardwareProfile={handleSetHardwareProfile}
+            onUpdateCustomization={handleUpdateCustomization}
+            onRunAutomationWorkflow={handleRunAutomationWorkflow}
+          />
+        ) : (
+          <AegisExecutivePanels
+            state={state}
+            activeTab={workspace}
+            auditVerification={auditVerification}
+            doctor={doctor}
+            onSendChat={handleSendChat}
+            onCreateMission={handleCreateMission}
+            onInvokeCapability={handleInvokeCapability}
+            onDecideApproval={handleDecideApproval}
+            onDelegateAgent={handleDelegateAgent}
+            onCreatePentagi={handleCreatePentagi}
+            onControlPentagi={handleControlPentagi}
+            onRyokuAction={handleRyokuAction}
+            onVerifyAudit={handleVerifyAudit}
+            onCreateBackup={handleCreateBackup}
+            onRestoreBackup={handleRestoreBackup}
+          />
+        )}
+      </main>
+
+      {/* Footer with truthful repository provenance & audit head */}
+      <footer className="border-t border-[#78ffe2]/15 bg-[#051214] py-3 px-4 sm:px-6 text-xs font-mono text-[#ecfdf8]/55">
+        <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+          <span>
+            AEGIS Omniswarm Unified Platform · Sources: Aegis@0078650 · Jarvis@7b55cf5 · PentAGI@cffed94 · SecondBrain@9239961 · Ryoku@0bf1174 · MiroFish@7657031 · OASIS@2ebf95c (v0.2.6)
+          </span>
+          <span className="tabular-nums text-[#78ffe2]/75">
+            120 Agents · 8 Scopes · Telemetry: OFF · _raw: READ-ONLY · DOCKER_INSIDE: false · Overlay: {state.overlay.waylandInputRegionMode} · Audit Head: {auditVerification.headHash.slice(0, 16)}…
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default App;

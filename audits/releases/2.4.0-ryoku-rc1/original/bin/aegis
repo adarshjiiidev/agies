@@ -1,0 +1,251 @@
+#!/usr/bin/env bash
+# ============================================================================
+# AEGIS Unified Operating Platform — CLI & Native Desktop Installer
+# Supports: install, desktop, overlay, gemini, start, stop, restart, status,
+#           doctor, logs, update, uninstall, backup, restore
+# ============================================================================
+set -euo pipefail
+
+API_URL="${AEGIS_API_URL:-http://127.0.0.1:3000}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+CMD="${1:-status}"
+SUBCMD="${2:-}"
+ARG3="${3:-}"
+
+install_user_desktop_stack() {
+  echo "[AEGIS Installer] Installing user-level executables, desktop launcher, and service units..."
+  mkdir -p "${HOME}/.local/bin"
+  mkdir -p "${HOME}/.local/share/applications"
+  mkdir -p "${HOME}/.local/share/icons/hicolor/scalable/apps"
+  mkdir -p "${HOME}/.config/systemd/user"
+  mkdir -p "${HOME}/.config/aegis"
+  mkdir -p "${HOME}/.local/share/aegis/logs"
+
+  # 1. ~/.local/bin/aegis
+  ln -sf "${REPO_ROOT}/bin/aegis" "${HOME}/.local/bin/aegis"
+  chmod +x "${REPO_ROOT}/bin/aegis"
+
+  # 2. ~/.local/bin/aegis-desktop
+  cat > "${HOME}/.local/bin/aegis-desktop" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+API_URL="\${AEGIS_API_URL:-http://127.0.0.1:3000}"
+if command -v xdg-open >/dev/null 2>&1 && [ -n "\${DISPLAY:-\${WAYLAND_DISPLAY:-}}" ]; then
+  exec xdg-open "\${API_URL}"
+else
+  echo "[aegis-desktop] AEGIS Jarvis Control Center is active at \${API_URL}"
+  curl -fsS "\${API_URL}/api/aegis/health"
+  echo ""
+fi
+EOF
+  chmod +x "${HOME}/.local/bin/aegis-desktop"
+
+  # 3. ~/.local/bin/aegis-overlay
+  cat > "${HOME}/.local/bin/aegis-overlay" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+exec python3 "${REPO_ROOT}/apps/overlay/src/aegis-overlay-gtk.py" "\$@"
+EOF
+  chmod +x "${HOME}/.local/bin/aegis-overlay"
+  chmod +x "${REPO_ROOT}/apps/overlay/src/aegis-overlay-gtk.py"
+
+  # 4. ~/.local/share/icons/hicolor/scalable/apps/aegis.svg
+  cat > "${HOME}/.local/share/icons/hicolor/scalable/apps/aegis.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0d111a"/>
+  <path d="M32 10 L50 20 L50 38 C50 48 32 54 32 54 C32 54 14 48 14 38 L14 20 Z" fill="none" stroke="#38bdf8" stroke-width="3.5"/>
+  <circle cx="32" cy="31" r="7" fill="#10b981"/>
+</svg>
+EOF
+
+  # 5. ~/.local/share/applications/aegis.desktop
+  cat > "${HOME}/.local/share/applications/aegis.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=AEGIS Jarvis Assistant
+GenericName=Personal AI Operating Platform
+Comment=Local-First Governed Jarvis Desktop Assistant & Transparent Overlay
+Exec=${HOME}/.local/bin/aegis-desktop
+Icon=${HOME}/.local/share/icons/hicolor/scalable/apps/aegis.svg
+Terminal=false
+Categories=Utility;Development;System;
+Keywords=AI;Jarvis;AEGIS;Ryoku;Assistant;Overlay;
+StartupNotify=true
+EOF
+
+  # 6. ~/.config/systemd/user/aegis.service & aegis-overlay.service
+  cat > "${HOME}/.config/systemd/user/aegis.service" <<EOF
+[Unit]
+Description=AEGIS Unified L1-L6 Core & Jarvis Desktop Runtime
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=${REPO_ROOT}
+ExecStart=/usr/bin/env npx tsx ${REPO_ROOT}/server.ts
+Restart=on-failure
+RestartSec=3
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=default.target
+EOF
+
+  cat > "${HOME}/.config/systemd/user/aegis-overlay.service" <<EOF
+[Unit]
+Description=AEGIS Always-Floating Transparent Wayland Overlay
+After=graphical-session.target aegis.service
+
+[Service]
+Type=simple
+WorkingDirectory=${REPO_ROOT}
+ExecStart=${HOME}/.local/bin/aegis-overlay
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target
+EOF
+
+  echo "[AEGIS Installer] Installed:"
+  echo "  - ${HOME}/.local/bin/aegis"
+  echo "  - ${HOME}/.local/bin/aegis-desktop"
+  echo "  - ${HOME}/.local/bin/aegis-overlay"
+  echo "  - ${HOME}/.local/share/applications/aegis.desktop"
+  echo "  - ${HOME}/.config/systemd/user/aegis.service"
+  echo "  - ${HOME}/.config/systemd/user/aegis-overlay.service"
+}
+
+case "${CMD}" in
+  install)
+    install_user_desktop_stack
+    ;;
+  desktop)
+    if [ -x "${HOME}/.local/bin/aegis-desktop" ]; then
+      "${HOME}/.local/bin/aegis-desktop"
+    else
+      install_user_desktop_stack
+      "${HOME}/.local/bin/aegis-desktop"
+    fi
+    ;;
+  overlay)
+    case "${SUBCMD}" in
+      show)
+        curl -fsS -X POST "${API_URL}/api/aegis/overlay" \
+          -H "Content-Type: application/json" \
+          -d '{"visible":true}' | grep -o '"visible":true' && echo "Overlay shown (visible=true)."
+        ;;
+      hide)
+        curl -fsS -X POST "${API_URL}/api/aegis/overlay" \
+          -H "Content-Type: application/json" \
+          -d '{"visible":false}' | grep -o '"visible":false' && echo "Overlay hidden (visible=false)."
+        ;;
+      toggle)
+        CURRENT=$(curl -fsS "${API_URL}/api/aegis/overlay" | grep -o '"visible":true' || true)
+        if [ -n "${CURRENT}" ]; then
+          curl -fsS -X POST "${API_URL}/api/aegis/overlay" -H "Content-Type: application/json" -d '{"visible":false}' >/dev/null
+          echo "Overlay toggled -> hidden (visible=false)."
+        else
+          curl -fsS -X POST "${API_URL}/api/aegis/overlay" -H "Content-Type: application/json" -d '{"visible":true}' >/dev/null
+          echo "Overlay toggled -> visible (visible=true)."
+        fi
+        ;;
+      interactive)
+        curl -fsS -X POST "${API_URL}/api/aegis/overlay" \
+          -H "Content-Type: application/json" \
+          -d '{"clickThrough":false,"interactive":true}' >/dev/null
+        echo "Overlay mode -> INTERACTIVE (waylandInputRegionMode=FULL_PANEL_RECT)."
+        ;;
+      click-through)
+        curl -fsS -X POST "${API_URL}/api/aegis/overlay" \
+          -H "Content-Type: application/json" \
+          -d '{"clickThrough":true,"interactive":false}' >/dev/null
+        echo "Overlay mode -> CLICK-THROUGH (waylandInputRegionMode=EMPTY_CLICK_THROUGH_REGION)."
+        ;;
+      opacity)
+        VAL="${ARG3:-82}"
+        curl -fsS -X POST "${API_URL}/api/aegis/overlay" \
+          -H "Content-Type: application/json" \
+          -d "{\"opacity\":${VAL}}" >/dev/null
+        echo "Overlay opacity updated to ${VAL}%."
+        ;;
+      pin)
+        curl -fsS -X POST "${API_URL}/api/aegis/overlay" \
+          -H "Content-Type: application/json" \
+          -d '{"alwaysOnTop":true,"visible":true}' >/dev/null
+        echo "Overlay pinned always-on-top."
+        ;;
+      status|*)
+        python3 "${REPO_ROOT}/apps/overlay/src/aegis-overlay-gtk.py" --status
+        ;;
+    esac
+    ;;
+  gemini)
+    case "${SUBCMD}" in
+      test)
+        curl -fsS -X POST "${API_URL}/api/aegis/gemini/interact" \
+          -H "Content-Type: application/json" \
+          -d '{"prompt":"Verify AEGIS L3 Gemini Interactions API routing and L5 audit hash.","model":"gemini-4-hydrogen","privacyTier":"P1","consentEgress":true}'
+        echo ""
+        ;;
+      status|*)
+        curl -fsS "${API_URL}/api/aegis/gemini/status"
+        echo ""
+        ;;
+    esac
+    ;;
+  status|health)
+    echo "[AEGIS CLI] Checking unified service health on ${API_URL}..."
+    curl -fsS "${API_URL}/api/aegis/health"
+    echo ""
+    ;;
+  doctor)
+    echo "[AEGIS CLI] Running comprehensive AEGIS + Jarvis + PentAGI + Ryoku Doctor..."
+    curl -fsS "${API_URL}/api/aegis/doctor"
+    echo ""
+    ;;
+  start|restart|update)
+    echo "[AEGIS CLI] Executing lifecycle command: ${CMD}"
+    curl -fsS -X POST "${API_URL}/api/aegis/cli/lifecycle" \
+      -H "Content-Type: application/json" \
+      -d "{\"command\":\"${CMD}\"}"
+    echo ""
+    ;;
+  stop)
+    echo "[AEGIS CLI] Triggering Emergency Stop & worker teardown..."
+    curl -fsS -X POST "${API_URL}/api/aegis/desktop/emergency-stop"
+    echo ""
+    ;;
+  logs|audit)
+    echo "[AEGIS CLI] Querying SHA-256 tamper-evident audit chain..."
+    curl -fsS "${API_URL}/api/aegis/audit"
+    echo ""
+    ;;
+  backup)
+    LABEL="${SUBCMD:-cli-snapshot}"
+    echo "[AEGIS CLI] Creating verified backup snapshot (${LABEL})..."
+    curl -fsS -X POST "${API_URL}/api/aegis/backup" \
+      -H "Content-Type: application/json" \
+      -d "{\"label\":\"${LABEL}\"}"
+    echo ""
+    ;;
+  restore)
+    SNAP_ID="${SUBCMD:-latest}"
+    echo "[AEGIS CLI] Restoring verified backup snapshot (${SNAP_ID})..."
+    curl -fsS -X POST "${API_URL}/api/aegis/restore" \
+      -H "Content-Type: application/json" \
+      -d "{\"snapshotId\":\"${SNAP_ID}\"}"
+    echo ""
+    ;;
+  uninstall)
+    echo "[AEGIS CLI] Removing user-level launchers (preserving Second Brain _raw and L4 memory backups)..."
+    rm -f "${HOME}/.local/bin/aegis-desktop" "${HOME}/.local/bin/aegis-overlay" "${HOME}/.local/share/applications/aegis.desktop"
+    echo "[AEGIS CLI] Clean uninstall complete."
+    ;;
+  *)
+    echo "Usage: aegis {install|desktop|overlay|gemini|start|stop|restart|status|doctor|logs|update|uninstall|backup|restore}"
+    exit 1
+    ;;
+esac

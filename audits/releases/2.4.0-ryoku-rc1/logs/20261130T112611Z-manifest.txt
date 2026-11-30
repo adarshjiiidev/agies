@@ -1,0 +1,8 @@
+releaseCandidate=AEGIS-2.4.0-ryoku-rc1
+declared totalFiles=197 actual listed=197
+on-disk files (incl manifest)=198
+missing=0
+sha256_mismatch=0
+size_mismatch=0
+unmanifested=0
+VERDICT: OK

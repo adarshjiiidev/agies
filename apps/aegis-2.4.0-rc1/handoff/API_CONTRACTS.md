@@ -1,0 +1,75 @@
+# Phase 06 — AEGIS Complete API & Data Contract Specification
+
+- **Target A Base URL:** `http://127.0.0.1:3000`
+- **Target B (Ryoku Linux) Base URL:** `http://127.0.0.1:8770` (Protecting pre-existing `127.0.0.1:8765`)
+- **Total Verified Endpoints:** `66`
+- **Real-Time Event Bus:** `GET /api/aegis/events/stream` (Server-Sent Events)
+
+| Method | Endpoint | Domain | Policy & Permission Gate | Persistence & Owner |
+|---|---|---|---|---|
+| `GET` | `/api/aegis/events/stream` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/state` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/health` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/doctor` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/audit` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/audit/verify` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/gemini/status` | L3 Gemini Provider Adapter | L3 Privacy Gate (P0 blocks external egress; P1 requires consentEgress=true) | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/gemini/interact` | L3 Gemini Provider Adapter | L3 Privacy Gate (P0 blocks external egress; P1 requires consentEgress=true) | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/gemini/stream` | L3 Gemini Provider Adapter | L3 Privacy Gate (P0 blocks external egress; P1 requires consentEgress=true) | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/chat` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/overlay` | Always-Floating Transparent Overlay | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/overlay` | Always-Floating Transparent Overlay | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/learning/signal` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/learning/candidates/:id/review` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/learning/feedback` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/learning/skills/:id/transition` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/learning/evaluate` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/learning/rollback` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/learning/controls` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/projects` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/projects/:id/index` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `DELETE` | `/api/aegis/projects/:id` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/leases` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/leases/:id/cancel` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/search` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/jarvis/action` | Jarvis 11-Page Companion UI | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/secondbrain` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/missions` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/capabilities/invoke` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/approvals/:id/decide` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/agentmoe/delegate` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/memory` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/memory/:id/review` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `DELETE` | `/api/aegis/memory/:id` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/pentagi/engagements` | PentAGI Security Lab | L5 Single-Use Lease + DOCKER_INSIDE=false + Scope Allowlist | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/pentagi/engagements/:id/control` | PentAGI Security Lab | L5 Single-Use Lease + DOCKER_INSIDE=false + Scope Allowlist | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/ryoku/bar-status` | Ryoku & Quickshell Desktop Bridge | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/ryoku/action` | Ryoku & Quickshell Desktop Bridge | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/desktop/emergency-stop` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/backup` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/restore` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/cli/lifecycle` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/omniswarm` | 120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation | L5 Parent-Child Budget Ceiling & Independent Review Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/omniswarm/missions` | 120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation | L5 Parent-Child Budget Ceiling & Independent Review Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/omniswarm/agents/:id/toggle` | 120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation | L5 Parent-Child Budget Ceiling & Independent Review Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/omniswarm/teams` | 120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation | L5 Parent-Child Budget Ceiling & Independent Review Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/omniswarm/scheduler` | 120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation | L5 Parent-Child Budget Ceiling & Independent Review Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/omniswarm/security-probe` | 120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation | L5 Parent-Child Budget Ceiling & Independent Review Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/mirofish/projects` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/mirofish/projects/:id/step` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/mirofish/projects/:id/interact` | Governed Continuous Learning & Incremental SHA-256 Indexer | L5 Quarantine & Benchmark Non-Regression Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/forge/build` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/inference/benchmark` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/inference/request-download` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/robotics/simulate` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/robotics/curriculum/toggle` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/robotics/generate-project` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/world/layer-toggle` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/finance/portfolio` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/desktop/explain-screen` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/hardware/profile` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/customization` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `POST` | `/api/aegis/os/automation/run` | Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer) | L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/release/manifest` | Release Candidate & Export Verification API | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `/api/aegis/release/download-zip` | Release Candidate & Export Verification API | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |
+| `GET` | `*all` | Core & Governance (L1-L6) | L5 Audit Chain & Principal Check | In-Memory Unified State + Verified Snapshot Backup/Restore (/api/aegis/backup) |

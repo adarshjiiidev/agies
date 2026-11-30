@@ -1,0 +1,14 @@
+[Unit]
+Description=AEGIS Native Wayland Transparent Overlay (Quickshell / LayerShell)
+After=graphical-session.target aegis-core.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/agies
+Environment=AEGIS_API_URL=http://127.0.0.1:8770
+ExecStart=/usr/bin/env quickshell -p apps/overlay/src/AegisOverlay.qml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

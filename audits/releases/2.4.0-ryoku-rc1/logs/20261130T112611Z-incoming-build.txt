@@ -1,0 +1,26 @@
+npm notice run react-example@0.0.0 build
+npm notice run vite build
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.config.ts:24:40). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.0 building client environment for production...
+transforming...
+
+/showcase/onboarding/doto.woff2 referenced in /showcase/onboarding/doto.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+/showcase/onboarding/martian-mono.woff2 referenced in /showcase/onboarding/martian-mono.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+/showcase/onboarding/readex-pro-arabic.woff2 referenced in /showcase/onboarding/readex-pro-arabic.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+✓ 1670 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   1.47 kB │ gzip:   0.59 kB
+dist/assets/index-CXnGmCwc.css   51.73 kB │ gzip:   9.16 kB
+dist/assets/index-Cnx7nOuo.js   783.36 kB │ gzip: 215.78 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 421ms

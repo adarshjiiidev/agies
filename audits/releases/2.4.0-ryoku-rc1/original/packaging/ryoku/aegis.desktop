@@ -1,0 +1,27 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=AEGIS Operating Platform
+GenericName=Personal AI Executive & Security Lab
+Comment=Jarvis-first local AI operating environment for Ryoku Linux with L1-L6 governance and PentAGI Security Lab
+Exec=aegis open
+TryExec=aegis
+Icon=aegis
+Terminal=false
+Categories=System;Utility;Security;Development;
+Keywords=AEGIS;Jarvis;PentAGI;Ryoku;Hyprland;AI;Assistant;Security;
+StartupWMClass=aegis-desktop
+StartupNotify=true
+Actions=Doctor;EmergencyStop;SecurityLab;
+
+[Desktop Action Doctor]
+Name=Run AEGIS System Doctor
+Exec=aegis doctor
+
+[Desktop Action EmergencyStop]
+Name=Emergency Stop All Workers & Capture
+Exec=aegis stop --emergency
+
+[Desktop Action SecurityLab]
+Name=Open PentAGI Security Lab
+Exec=xdg-open http://127.0.0.1:3000/?tab=pentagi

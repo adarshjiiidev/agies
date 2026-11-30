@@ -1,3 +1,4 @@
+# ---- existing repository exclusions (preserved) ----
 .venv/
 __pycache__/
 *.pyc
@@ -9,3 +10,22 @@ target/
 *.pre-restore/
 sources/mirofish-reference/
 sources/oasis-reference/
+
+# ---- merged from incoming AEGIS-2.4.0-ryoku-rc1 (nothing above removed) ----
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+# secrets: never commit real env/credentials; keep only examples
+.env
+.env*
+!.env.example
+!.env.production.example
+.aegis-data/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db-wal
+*.db-shm

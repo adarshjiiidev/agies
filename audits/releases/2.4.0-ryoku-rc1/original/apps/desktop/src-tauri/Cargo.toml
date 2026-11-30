@@ -1,0 +1,16 @@
+[package]
+name = "aegis-desktop"
+version = "2.4.0"
+description = "AEGIS Personal Intelligence & Engineering OS — Native Tauri Desktop Host for Ryoku Linux"
+authors = ["AEGIS Engineering Team"]
+license = "AGPL-3.0-only"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.0.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.0.0", features = [] }
+tauri-plugin-single-instance = "2.0.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

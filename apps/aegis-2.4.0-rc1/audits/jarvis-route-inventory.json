@@ -1,0 +1,43 @@
+{
+  "platform": "AEGIS Omniswarm Unified Platform v2.4.0-ryoku",
+  "jarvisSourceCommit": "7b55cf5",
+  "primaryWorkspaces": [
+    { "id": "jarvis-panel", "label": "Jarvis Control Panel (11 Pages)", "component": "JarvisControlPanels" },
+    { "id": "omniswarm", "label": "Omniswarm 120-Agent Workforce", "component": "AegisOmniswarmControlCenter" },
+    { "id": "mirofish", "label": "MiroFish & OASIS Simulation Studio", "component": "AegisMiroFishSimulationStudio" },
+    { "id": "learning", "label": "Continuous Learning & Code Indexer", "component": "AegisLearningCenter" },
+    { "id": "command", "label": "L3 Command & Chat", "component": "AegisExecutivePanels" },
+    { "id": "missions", "label": "L6 Four-C & L5 Sandbox", "component": "AegisExecutivePanels" },
+    { "id": "agentmoe", "label": "AgentMoe (14 Core Roles)", "component": "AegisExecutivePanels" },
+    { "id": "pentagi", "label": "PentAGI Security Lab", "component": "AegisExecutivePanels" },
+    { "id": "ryoku", "label": "Ryoku & Quickshell Bar", "component": "AegisExecutivePanels" },
+    { "id": "governance", "label": "L5 Approvals, Audit & Doctor", "component": "AegisExecutivePanels" },
+    { "id": "showcase", "label": "Verbatim Jarvis Showcase", "component": "AegisExecutivePanels" }
+  ],
+  "jarvisPages": [
+    "home",
+    "looks",
+    "models",
+    "routing",
+    "crew",
+    "memory",
+    "abilities",
+    "schedule",
+    "voice",
+    "system",
+    "whatsnew"
+  ],
+  "floatingSurfaces": [
+    {
+      "id": "aegis-floating-overlay",
+      "component": "AegisFloatingOverlay",
+      "hotkeys": ["Alt+Shift+A", "Alt+Shift+C", "Alt+Shift+E"],
+      "waylandInputRegions": ["FULL_PANEL_RECT", "EMPTY_CLICK_THROUGH_REGION"]
+    },
+    {
+      "id": "global-command-palette",
+      "component": "GlobalCommandPalette",
+      "hotkeys": ["Ctrl+K", "Cmd+K"]
+    }
+  ]
+}

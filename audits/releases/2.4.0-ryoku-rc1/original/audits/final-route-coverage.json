@@ -1,0 +1,209 @@
+{
+  "generatedAt": "2026-11-30T09:34:02.498Z",
+  "primaryWorkspaces": [
+    {
+      "id": "jarvis-panel",
+      "label": "Command Centre (Jarvis 11 Pages)",
+      "subPages": [
+        "home",
+        "memory",
+        "abilities",
+        "model",
+        "appearance",
+        "speaking",
+        "listening",
+        "shortcuts",
+        "general",
+        "second-brain",
+        "whats-new"
+      ],
+      "backendEndpoints": [
+        "/api/aegis/state",
+        "/api/aegis/jarvis/action",
+        "/api/aegis/memory"
+      ],
+      "status": "verified_target_a"
+    },
+    {
+      "id": "robotics-lab",
+      "label": "Robotics Lab (20 Stages & Sim)",
+      "subPages": [
+        "simulator",
+        "curriculum-20",
+        "project-generator-9",
+        "toolchains-4"
+      ],
+      "backendEndpoints": [
+        "/api/aegis/os/robotics/simulate",
+        "/api/aegis/os/robotics/curriculum/toggle",
+        "/api/aegis/os/robotics/project"
+      ],
+      "status": "verified_target_a",
+      "physicalHardwareStatus": "not_tested (SIMULATED_ONLY_NOT_PHYSICAL)"
+    },
+    {
+      "id": "software-forge",
+      "label": "Software Forge",
+      "subPages": [
+        "5-stage-builder",
+        "patch-manifest",
+        "rollback"
+      ],
+      "backendEndpoints": [
+        "/api/aegis/os/forge/build"
+      ],
+      "status": "verified_target_a"
+    },
+    {
+      "id": "ai-inference-lab",
+      "label": "AI Inference Lab",
+      "subPages": [
+        "hardware-doctor",
+        "gguf-catalogue",
+        "l5-download-gate",
+        "benchmark-runner"
+      ],
+      "backendEndpoints": [
+        "/api/aegis/os/hardware/profile",
+        "/api/aegis/os/inference/download-request",
+        "/api/aegis/os/inference/benchmark"
+      ],
+      "status": "verified_target_a",
+      "localRuntimeStatus": "not_configured in Target A; requires Target B Ollama/llama.cpp"
+    },
+    {
+      "id": "world-observatory",
+      "label": "World Observatory & Markets",
+      "subPages": [
+        "globe-geopolitics",
+        "youtube-17-field-connectors",
+        "finance-markets-learning"
+      ],
+      "backendEndpoints": [
+        "/api/aegis/os/world/layer",
+        "/api/aegis/os/finance/position"
+      ],
+      "status": "verified_target_a"
+    },
+    {
+      "id": "omniswarm",
+      "label": "Agent Workforce (120)",
+      "subPages": [
+        "mission-dag",
+        "120-agent-registry",
+        "teams-7",
+        "memory-scopes-8",
+        "security-probes-6"
+      ],
+      "backendEndpoints": [
+        "/api/aegis/omniswarm/missions",
+        "/api/aegis/omniswarm/agents/toggle",
+        "/api/aegis/omniswarm/teams",
+        "/api/aegis/omniswarm/scheduler",
+        "/api/aegis/omniswarm/security-probe"
+      ],
+      "status": "verified_target_a"
+    },
+    {
+      "id": "mirofish",
+      "label": "MiroFish & OASIS Sim",
+      "subPages": [
+        "5-stage-pipeline",
+        "synthetic-personas",
+        "report-agent",
+        "deep-interaction"
+      ],
+      "backendEndpoints": [
+        "/api/aegis/mirofish/projects",
+        "/api/aegis/mirofish/projects/:id/step",
+        "/api/aegis/mirofish/projects/:id/interact"
+      ],
+      "status": "verified_target_a"
+    },
+    {
+      "id": "learning",
+      "label": "Knowledge & Learning",
+      "subPages": [
+        "signal-capture",
+        "quarantine-review",
+        "skill-lifecycle",
+        "benchmark-eval",
+        "sha256-code-indexer"
+      ],
+      "backendEndpoints": [
+        "/api/aegis/learning/signal",
+        "/api/aegis/learning/candidates/:id/review",
+        "/api/aegis/learning/evaluate",
+        "/api/aegis/learning/rollback",
+        "/api/aegis/projects/register"
+      ],
+      "status": "verified_target_a"
+    },
+    {
+      "id": "customization-os",
+      "label": "Desktop, Linux & Customization",
+      "subPages": [
+        "explain-my-screen",
+        "customization-hyprland",
+        "two-target-matrix-and-export"
+      ],
+      "backendEndpoints": [
+        "/api/aegis/os/desktop/explain-screen",
+        "/api/aegis/os/customization",
+        "/api/aegis/os/automation/run",
+        "/api/aegis/release/manifest",
+        "/api/aegis/release/download-zip"
+      ],
+      "status": "verified_target_a"
+    },
+    {
+      "id": "command",
+      "label": "L3 Router & Chat",
+      "backendEndpoints": [
+        "/api/aegis/chat",
+        "/api/aegis/gemini/interact",
+        "/api/aegis/gemini/stream"
+      ],
+      "status": "verified_target_a"
+    },
+    {
+      "id": "missions",
+      "label": "L6 Four-C Sandbox",
+      "backendEndpoints": [
+        "/api/aegis/missions",
+        "/api/aegis/agents/delegate"
+      ],
+      "status": "verified_target_a"
+    },
+    {
+      "id": "pentagi",
+      "label": "PentAGI Security Lab",
+      "backendEndpoints": [
+        "/api/aegis/pentagi",
+        "/api/aegis/pentagi/:id/control"
+      ],
+      "status": "verified_target_a",
+      "containerIsolationStatus": "blocked in Target A (requires local Docker/Podman on Target B)"
+    },
+    {
+      "id": "ryoku",
+      "label": "Ryoku & Quickshell",
+      "backendEndpoints": [
+        "/api/aegis/ryoku/action"
+      ],
+      "status": "verified_target_a",
+      "nativePluginInstallStatus": "not_tested in Target A (requires Ryoku desktop CLI on Target B)"
+    },
+    {
+      "id": "governance",
+      "label": "L5 Approvals & Audit",
+      "backendEndpoints": [
+        "/api/aegis/approvals/:id/decide",
+        "/api/aegis/audit/verify",
+        "/api/aegis/backup",
+        "/api/aegis/restore"
+      ],
+      "status": "verified_target_a"
+    }
+  ]
+}

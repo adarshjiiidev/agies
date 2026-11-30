@@ -1,0 +1,32 @@
+{
+  "generatedAt": "2026-11-29T01:18:00Z",
+  "primarySurface": "Jarvis 11-Page Control Center + Always-Floating Transparent Overlay + Governed Continuous Learning Center",
+  "zeroDeadControlsVerified": true,
+  "zeroFrontendApiKeyInputsVerified": true,
+  "jarvisPages": [
+    { "pageId": "home", "title": "Home · Live Activity & Focus Guard", "endpoints": ["/api/aegis/state", "/api/aegis/jarvis/action"] },
+    { "pageId": "memory", "title": "Memory · Facts, Commitments & T0-T8 Provenance", "endpoints": ["/api/aegis/memory", "/api/aegis/memory/:id/review", "/api/aegis/memory/:id"] },
+    { "pageId": "abilities", "title": "Abilities · Skills, MCP Connections & Routines", "endpoints": ["/api/aegis/jarvis/action", "/api/aegis/learning/skills/:id/transition"] },
+    { "pageId": "model", "title": "Model · Default, Hybrid, Fallbacks, Crew & Server Status", "endpoints": ["/api/aegis/jarvis/action", "/api/aegis/gemini/status"] },
+    { "pageId": "appearance", "title": "Appearance · 6 Live 60fps Ordered-Dither Personas & Sizes", "endpoints": ["/api/aegis/jarvis/action"] },
+    { "pageId": "speaking", "title": "Speaking · VoiceStudio, Gemini TTS & Fish Audio", "endpoints": ["/api/aegis/jarvis/action"] },
+    { "pageId": "listening", "title": "Listening · Local Parakeet Wake-Word & Mic Consent", "endpoints": ["/api/aegis/jarvis/action", "/api/aegis/ryoku/action"] },
+    { "pageId": "shortcuts", "title": "Shortcuts · Talk, Write, Overlay & Emergency Hotkeys", "endpoints": ["/api/aegis/jarvis/action", "/api/aegis/overlay"] },
+    { "pageId": "general", "title": "General · L5 Action Gates, Login & Sync", "endpoints": ["/api/aegis/jarvis/action"] },
+    { "pageId": "secondbrain", "title": "Second Brain · PARA Vault & Immutable _raw Proof", "endpoints": ["/api/aegis/secondbrain"] },
+    { "pageId": "whatsnew", "title": "What's New · Release Ledger", "endpoints": ["/api/aegis/state"] }
+  ],
+  "executiveWorkspaces": [
+    { "tabId": "learning", "title": "Governed Continuous Learning & Incremental SHA-256 Code Indexer", "endpoints": ["/api/aegis/learning/signal", "/api/aegis/learning/candidates/:id/review", "/api/aegis/learning/feedback", "/api/aegis/learning/skills/:id/transition", "/api/aegis/learning/evaluate", "/api/aegis/learning/rollback", "/api/aegis/learning/controls", "/api/aegis/projects", "/api/aegis/projects/:id/index"] },
+    { "tabId": "command", "title": "L3 Command & Privacy-Aware Router", "endpoints": ["/api/aegis/chat", "/api/aegis/gemini/interact", "/api/aegis/gemini/stream"] },
+    { "tabId": "missions", "title": "L6 Four-C Planner & L5 SafeFS Sandbox", "endpoints": ["/api/aegis/missions", "/api/aegis/capabilities/invoke", "/api/aegis/leases"] },
+    { "tabId": "agentmoe", "title": "14-Role AgentMoe Specialist Coordinator", "endpoints": ["/api/aegis/agentmoe/delegate"] },
+    { "tabId": "pentagi", "title": "PentAGI Isolated Security Lab (DOCKER_INSIDE=false)", "endpoints": ["/api/aegis/pentagi/engagements", "/api/aegis/pentagi/engagements/:id/control"] },
+    { "tabId": "ryoku", "title": "Ryoku Linux Hyprland IPC & Quickshell Bar Bridge", "endpoints": ["/api/aegis/ryoku/bar-status", "/api/aegis/ryoku/action", "/api/aegis/desktop/emergency-stop"] },
+    { "tabId": "governance", "title": "L5 Single-Use Approvals, SHA-256 Audit Chain & Doctor", "endpoints": ["/api/aegis/approvals/:id/decide", "/api/aegis/audit", "/api/aegis/audit/verify", "/api/aegis/doctor", "/api/aegis/backup", "/api/aegis/restore"] }
+  ],
+  "overlayAndGlobalSurfaces": [
+    { "surfaceId": "floating-overlay", "component": "src/components/AegisFloatingOverlay.tsx", "nativeQML": "apps/overlay/src/aegis-overlay.qml", "endpoints": ["/api/aegis/overlay", "/api/aegis/gemini/stream", "/api/aegis/events/stream"] },
+    { "surfaceId": "command-palette", "component": "src/components/AegisLearningAndSearch.tsx", "shortcut": "Ctrl+K", "endpoints": ["/api/aegis/search"] }
+  ]
+}

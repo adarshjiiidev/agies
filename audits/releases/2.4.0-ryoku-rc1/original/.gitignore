@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+sources
+.aegis-data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

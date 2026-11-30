@@ -1,0 +1,1587 @@
+{
+  "releaseCandidate": "AEGIS-2.4.0-ryoku-rc1",
+  "generatedAt": "2026-11-30T09:34:02.498Z",
+  "sourceEnvironment": "Target A — Google AI Studio Build Mode",
+  "targetDestination": "/home/adarshjii/Projects/agies",
+  "totalFiles": 197,
+  "totalBytes": 2566670,
+  "secretScanClean": true,
+  "files": [
+    {
+      "relativePath": ".env.example",
+      "sizeBytes": 445,
+      "sha256": "b6d12c728de0aac8b0bc6239e53aa8088c1431bcb4f9a3d61e5e8a2df1c7c400",
+      "fileType": "example",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": ".env.production.example",
+      "sizeBytes": 1312,
+      "sha256": "0372df2c1a195ed269cc9ed71cd15c99bd9ac943ce0a70503334810feeee93f1",
+      "fileType": "example",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": ".gitignore",
+      "sizeBytes": 129,
+      "sha256": "93b8be926e645def0d5e6c220e6964f5b87d958d207b65721fe00ea95375a39d",
+      "fileType": "file",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "Makefile",
+      "sizeBytes": 623,
+      "sha256": "78bd0d2a1a438be5caf0f8bef036362433e21ce3ff0a243d4856a185293f8f77",
+      "fileType": "file",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "apps/desktop/src-tauri/Cargo.toml",
+      "sizeBytes": 481,
+      "sha256": "b4d95a2f893725e2d5f851138dfa6bcbdafd7225cb90e93245688f5015ef21a2",
+      "fileType": "toml",
+      "sourceModule": "aegis-tauri-desktop",
+      "licenseCategory": "AGPL-3.0-only (Tauri v2 Native Host)"
+    },
+    {
+      "relativePath": "apps/desktop/src-tauri/src/main.rs",
+      "sizeBytes": 1152,
+      "sha256": "05d40ef437c13926ca01be4b48cc7931d9240a60fa71ff97e15dfc7745468bcd",
+      "fileType": "rs",
+      "sourceModule": "aegis-tauri-desktop",
+      "licenseCategory": "AGPL-3.0-only (Tauri v2 Native Host)"
+    },
+    {
+      "relativePath": "apps/desktop/src-tauri/tauri.conf.json",
+      "sizeBytes": 1219,
+      "sha256": "dfd2edc191bb1d6d5c4643000e11d8e8b73fa51260e821b7bd320d298439c5e8",
+      "fileType": "json",
+      "sourceModule": "aegis-tauri-desktop",
+      "licenseCategory": "AGPL-3.0-only (Tauri v2 Native Host)"
+    },
+    {
+      "relativePath": "apps/overlay/README.md",
+      "sizeBytes": 1718,
+      "sha256": "6762ae81681d8df36dcf32b07359f51177f18ec0db3f4250f84a7b59b8bc721d",
+      "fileType": "md",
+      "sourceModule": "aegis-wayland-overlay",
+      "licenseCategory": "AGPL-3.0-only (Quickshell / LayerShell Overlay)"
+    },
+    {
+      "relativePath": "apps/overlay/src/AegisOverlay.qml",
+      "sizeBytes": 5376,
+      "sha256": "8e4a104bff59fe0a23155a1b2007a970f4cd3126592c3b215891d09a06d880cd",
+      "fileType": "qml",
+      "sourceModule": "aegis-wayland-overlay",
+      "licenseCategory": "AGPL-3.0-only (Quickshell / LayerShell Overlay)"
+    },
+    {
+      "relativePath": "apps/overlay/src/aegis-overlay-gtk.py",
+      "sizeBytes": 2812,
+      "sha256": "1564a749eb4e4c00ce32a120d223de032860f8d53ce72346977c3e0a7af2486f",
+      "fileType": "py",
+      "sourceModule": "aegis-wayland-overlay",
+      "licenseCategory": "AGPL-3.0-only (Quickshell / LayerShell Overlay)"
+    },
+    {
+      "relativePath": "apps/overlay/src/aegis-overlay.qml",
+      "sizeBytes": 4702,
+      "sha256": "53df88777efee2351be600b1ba72f3771c9e6932b16d87ce19ea4011b6189d8d",
+      "fileType": "qml",
+      "sourceModule": "aegis-wayland-overlay",
+      "licenseCategory": "AGPL-3.0-only (Quickshell / LayerShell Overlay)"
+    },
+    {
+      "relativePath": "apps/overlay/tests/BeneathTestWindow.qml",
+      "sizeBytes": 2262,
+      "sha256": "a8cb854c3206f804a6c91cbeb8b3eafd16aaaa98fa9bd9a34bf2bc806ff289f2",
+      "fileType": "qml",
+      "sourceModule": "aegis-wayland-overlay",
+      "licenseCategory": "AGPL-3.0-only (Quickshell / LayerShell Overlay)"
+    },
+    {
+      "relativePath": "apps/overlay/tests/clickthrough-manual-test.md",
+      "sizeBytes": 2755,
+      "sha256": "391fb048d24eb885c3b71927b334a1e030d3edf5d24f3e2fa538ee8b49be6504",
+      "fileType": "md",
+      "sourceModule": "aegis-wayland-overlay",
+      "licenseCategory": "AGPL-3.0-only (Quickshell / LayerShell Overlay)"
+    },
+    {
+      "relativePath": "architecture/feature-reconciliation-matrix.md",
+      "sizeBytes": 8263,
+      "sha256": "ad4a26702bb0e447e563cf98cc5b5a02ca1cc3ba62ae23d7300ccb4611452df1",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "architecture/final-integration-map.md",
+      "sizeBytes": 1654,
+      "sha256": "bf1325fa03780cdde2d1c3f2a4c66ea2420da5a9811c6345916f8b6603cd9747",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/AGENT_SECURITY_REVIEW.md",
+      "sizeBytes": 1641,
+      "sha256": "c7108a728d6ed24026550db2ad1b6c26ce54e64047453b42bb69d6c0a9f3d9fb",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/API_RELEASE_AUDIT.md",
+      "sizeBytes": 814,
+      "sha256": "dfcece7d302b554224d4218adda7163f706d8a90b5d9b2e0d1a13bccb5b45a84",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/EXPORT_READINESS.md",
+      "sizeBytes": 687,
+      "sha256": "6ea873f6e5a526297be47fef8f96c3a95d9b21522d5dc5ac6e12770b9f1ff63c",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/FINAL_RELEASE_VERIFICATION.md",
+      "sizeBytes": 1972,
+      "sha256": "fc551ef308cdfc53804939a21565c9ef3f3e6ee6576442dc52bd32d6f9ea51c7",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/MIROFISH_INTEGRATION_VERIFICATION.md",
+      "sizeBytes": 1289,
+      "sha256": "66bf8cef8bb1ec3e7c0cf8ab29897ba847759efa3dd9857eec9e63f1896bbc3d",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/MULTI_AGENT_TEST_RESULTS.md",
+      "sizeBytes": 2037,
+      "sha256": "9c981522972074bede1b148722ddbc259bc379b8303109a4c15cbb2409970c9f",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/OASIS_INTEGRATION_VERIFICATION.md",
+      "sizeBytes": 856,
+      "sha256": "74e422cb6801c9c8cbb390230a1f462d5d9fbf9dedf00a6ec0aeb118a458f85b",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/TEST_MATRIX.md",
+      "sizeBytes": 1717,
+      "sha256": "ac3a6196d9a843de8414b47c62f8f402c3df3bf76bdf604e2730236ad99f6e1e",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/TWO_TARGET_RELEASE_MATRIX.md",
+      "sizeBytes": 4181,
+      "sha256": "15083680447e6ef96cada8cccda21a48b95669700abf2347380a268402bd1256",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/agent-runtime-compatibility.md",
+      "sizeBytes": 1003,
+      "sha256": "cbf11a91b2c9b36488e59105f56312f05cf03151c61d0e06877f214d2b993854",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/autostart-verification.md",
+      "sizeBytes": 458,
+      "sha256": "ec9e692b5ebbf7fa02bea70deedc90f609a5f22c78a4aa9fa343a3d93eb2faeb",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/desktop-release-verification.md",
+      "sizeBytes": 3903,
+      "sha256": "9c59a893f07346b7da0e547493b441d114056569484f5054cb528fa171ea78e4",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/end-to-end-verification.md",
+      "sizeBytes": 510,
+      "sha256": "6999435813ccf876715dc2596cea8429ac957491bd854965c72f9e3754e65c12",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/engineering-labs-verification.md",
+      "sizeBytes": 612,
+      "sha256": "0aeb252d1adeab9369802685cb7433fa632d9f1bb4d19eef107fd5cc291176c0",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/export-license-inventory.md",
+      "sizeBytes": 3115,
+      "sha256": "4a50fabbe71d781bc96278d54c71b8cdeeba530389efadfba4e2045e65098339",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/export-reconciliation.md",
+      "sizeBytes": 1639,
+      "sha256": "13db14188610c52ec6bf5c29d5faa250c661dcdcd65bbfbff205463b8b4f8dd5",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/export-secret-scan.md",
+      "sizeBytes": 1482,
+      "sha256": "5e6fd9b00f56b604ffef15d5f72791c8d9dfd7cd6f62fbd02303fdf2699aad86",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/export-third-party-notices.md",
+      "sizeBytes": 968,
+      "sha256": "fe07f80b4059d7f88fad3bab45f35bde8358e2f264207b9bdfe7865442753ab3",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/feature-reconciliation-matrix.md",
+      "sizeBytes": 2803,
+      "sha256": "66c578e19031afe3f80ece1709bbc8703e834a26e2770348720eddb8ff8fc36f",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/final-api-coverage.md",
+      "sizeBytes": 13875,
+      "sha256": "b9b21160063a26ff0d2e19d341269ab98aff2313de34978f5764bcca588373ad",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/final-backup-restore-report.md",
+      "sizeBytes": 400,
+      "sha256": "466702a7061feabd5253b79dc524fb96faa8caac767a7c71b17aebbd915fa3a5",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/final-feature-preservation.md",
+      "sizeBytes": 2370,
+      "sha256": "d4c3e2b0d9faec829234f11e7e844afde5eea5ada8decd01f3dfebc8845542a1",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/final-license-review.md",
+      "sizeBytes": 419,
+      "sha256": "5df166e4a9a35170e13e7ace2f1a67fdc161e638d2b5acaabee9d134ef4e39d7",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/final-migration-report.md",
+      "sizeBytes": 543,
+      "sha256": "ef169b2fff3b7c702e1904de710192000abeda1414f68c9681b4e9758a0313e6",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/final-privacy-review.md",
+      "sizeBytes": 419,
+      "sha256": "5943ed446e41ae66aaa675f94dd5b246eadf2be33a412ee72a408eed478a0507",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/final-route-coverage.json",
+      "sizeBytes": 5592,
+      "sha256": "1be5db84084d6be9ecc7458dc501614f471612dadd0448f12cb1f8b47480fb84",
+      "fileType": "json",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/final-security-review.md",
+      "sizeBytes": 607,
+      "sha256": "0e32aa115819dedc12afb90e69ecff958bb5f5f6390a9b36029c77adda4993e0",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/finance-learning-verification.md",
+      "sizeBytes": 318,
+      "sha256": "b61df97156a1d79fc4175ddaa04faa10d67532d063e3c2fabd2bae5913385e05",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/frontend-test-results.md",
+      "sizeBytes": 2888,
+      "sha256": "5b106457510cf2b6176fbf1e4318eb45b1c7c0140b9b34da9b456d69f63cdb61",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/full-ui-route-verification.md",
+      "sizeBytes": 328,
+      "sha256": "daba697ae303db5e80afc985b08bcaf0a5deb9bf26d42bbc18674537539e9f10",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/gemini-real-call-verification.md",
+      "sizeBytes": 472,
+      "sha256": "5043685036b24eb187b4be41eed9e97b5c01932aba62ecef6f85c7569acbe188",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/hardware-doctor-verification.md",
+      "sizeBytes": 365,
+      "sha256": "9e244918b21781f317c6bf62cafef02f3659ed013f3dda3aa9dc300f189ed114",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/install-upgrade-rollback-verification.md",
+      "sizeBytes": 433,
+      "sha256": "9ad9bc8fcb066690ad8ac809c62c336aee1b320ea985db94af36b78f9b401bf8",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/jarvis-api-dependency-map.md",
+      "sizeBytes": 5614,
+      "sha256": "af58a0809e4ff23d4dd8884e49e6e103fe47ed5b5fb860713e212979bff85e11",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/jarvis-asset-and-license-inventory.md",
+      "sizeBytes": 2480,
+      "sha256": "9b0285623b7fb13c06957cd3fb80e6416a407a93a9f656ac4eedf913c7ccf0fd",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/jarvis-complete-feature-inventory.md",
+      "sizeBytes": 3111,
+      "sha256": "85dbbf82b20ded230bfb4196264fe3f2c0f8a329a1a97ebf48be672ddaf48ba9",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/jarvis-complete-ui-inventory.md",
+      "sizeBytes": 9284,
+      "sha256": "8436ce8233c2d1bc4a87acea3b78ae497463cf76e0fc700f15bd3fc6487cff02",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/jarvis-component-inventory.md",
+      "sizeBytes": 1818,
+      "sha256": "a62e2b6e7fc3a5898f435c5a3f1ec3cc2d338cdb07c77cd2646f260b887764f0",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/jarvis-feature-inventory.md",
+      "sizeBytes": 4400,
+      "sha256": "dd3a549a0774e2a0b76fd50f8af8db44e60fd184c87a2cf9ee9ac1493a832bef",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/jarvis-feature-to-aegis-map.md",
+      "sizeBytes": 1494,
+      "sha256": "07d313c6c4bd13e1063112cb24ed2d5a45f438193813cad91e040c87b2ece7c2",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/jarvis-route-inventory.json",
+      "sizeBytes": 1842,
+      "sha256": "0949a3e4029a8b773310b0f88238bd381d9fc3faa2c3da9e9571bba2629137e3",
+      "fileType": "json",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/jarvis-ui-route-map.json",
+      "sizeBytes": 3911,
+      "sha256": "9c52426306415a6bad475f6a72d2273d2c357ae887caa061c97ecec6c45b1222",
+      "fileType": "json",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/jarvis-workflow-inventory.md",
+      "sizeBytes": 2045,
+      "sha256": "d9f23ce52b95e020c48e7f10316cfb0dfbb9a7d46442f4efc3670d575add0d68",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/learning-system-review.md",
+      "sizeBytes": 2003,
+      "sha256": "f5c49e2fad51227494d2def61b726c86934859f1f8f80d6da2a2e42efd5444bf",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/license-inventory.md",
+      "sizeBytes": 1954,
+      "sha256": "1dc763cce812323350504cae48965470e2c6753e5a886c329ff774351581bed0",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/local-inference-verification.md",
+      "sizeBytes": 567,
+      "sha256": "3cd7663a108cc6cfb4f5894407b0e6b3278b96a89c112ea7b4fdd209791802d0",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/low-resource-benchmark.md",
+      "sizeBytes": 344,
+      "sha256": "630fab26fd36fbb572d314704c3d083fc1920334953811ee8eafa5c197d9619f",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/merge-conflict-review.md",
+      "sizeBytes": 728,
+      "sha256": "204d58165724e57c0976717a4fe3120de305a279ed1ea05217b1490c836117ac",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/mirofish-license-review.md",
+      "sizeBytes": 1290,
+      "sha256": "063d161b701668bdbe9623423f3576bce9f963760c27c792183482c8396e2a79",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/mirofish-oasis-verification.md",
+      "sizeBytes": 395,
+      "sha256": "f7eb0c9b024c18722662b604e0765b6e7e5a17ff8315802cee8457853da75fa5",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/mirofish-source-audit.md",
+      "sizeBytes": 2143,
+      "sha256": "d5d8155cd3aedbf8eadcc998449bed6480267d4c1ac28e2bf052f9ac58994c3d",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/native-build-verification.md",
+      "sizeBytes": 616,
+      "sha256": "3e2e3e3c947e8a4f6a78dc1c343995dde86d341cbb99c6f9c16b85b05c2b44a5",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/oasis-source-audit.md",
+      "sizeBytes": 1179,
+      "sha256": "0c4f8c4b6a06c76f5f46556136de54c9f5542914114af21faa166cdc9f6652c1",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/omniswarm-verification.md",
+      "sizeBytes": 407,
+      "sha256": "99e2dfdd503c2b1ea768a134ea3c028664252f5d3553b9e4f8ca9ffbc4295dfa",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/overlay-verification.md",
+      "sizeBytes": 672,
+      "sha256": "ce8d82620a8e6b1ef8a804e5e52dd871c4ed06902aa57297c8f01199d8af5d12",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/pentagi-fork-audit.md",
+      "sizeBytes": 3903,
+      "sha256": "835ac8462f1602ec4cfc7369fdda4d246f11ef58d8168ec092e2163e14798b0b",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/pentagi-isolation-verification.md",
+      "sizeBytes": 402,
+      "sha256": "3051793dddbd37b7e72af58ca1ce9486075434ae0ba48ecfbc0c6650a1bf2dc5",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/pentagi-security-review.md",
+      "sizeBytes": 3361,
+      "sha256": "4b58aa245ae861886fbd42a4ab334b0782e5cb2c30cda0ec12cf9d7b782cac62",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/release-verification.md",
+      "sizeBytes": 2335,
+      "sha256": "c5a2dcfe8e6d97b8e7e5d2f9211d7198e70506badb81cc4b762d5b82e4df52fe",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/repository-intake.md",
+      "sizeBytes": 8089,
+      "sha256": "9bc824824fb6802e18291edb51c9fdb2735c2487a2348990480e146038d0ca81",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/ryoku-plugin-installation.md",
+      "sizeBytes": 468,
+      "sha256": "9ef08377fd09c0e79f97d87fb14e5d841d4791790080d54df6c6b6b0d8d459b5",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/screen-explainer-verification.md",
+      "sizeBytes": 404,
+      "sha256": "eaf69c614f0e4e9ae4d40d8efc13a9eaaff2b17c1bd11100cbcc1c2b83959731",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/service-lifecycle-verification.md",
+      "sizeBytes": 521,
+      "sha256": "b3b9dfbb32633125033b26d6f702afa9abfb20bd660a774035191a97fbc915c0",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/target-a-build-verification.md",
+      "sizeBytes": 520,
+      "sha256": "91f1a275fc3c63354a8463fbf9befb49c1cc8ed24a36fba7a9de006caba35809",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/target-b-environment-report.md",
+      "sizeBytes": 879,
+      "sha256": "964f3d68ad463289569e09dd254d6bc541870850eed362410aa17529105a7485",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/typescript-verification.md",
+      "sizeBytes": 739,
+      "sha256": "81118e852937b28a9d7f15be20d2c8aca9228f4af6e2fe7648c56580caab80f3",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "audits/world-observatory-verification.md",
+      "sizeBytes": 420,
+      "sha256": "dc2a780b629314c812c6369cb6ed167f72cb8d08926e9cbd8340e94fcf73cc71",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "bin/aegis",
+      "sizeBytes": 8916,
+      "sha256": "bdf013ea94005a282aa7b8178bca920387b00bf2c6ff1f9acc55fd0dd8b305cb",
+      "fileType": "file",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "bun.lock",
+      "sizeBytes": 68434,
+      "sha256": "d4fccbfb94b968cfb65e0bf7de38cb62932b60b77f2b21f2c3f0f216eb890843",
+      "fileType": "lock",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/AEGIS_PRODUCT_VISION.md",
+      "sizeBytes": 1435,
+      "sha256": "bea6dec522fb13c20aeb19cf8f1ebb797ae6c495b1f5cd8f695aff89f8c5a22f",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/AGENT_WORKFORCE_STATUS.md",
+      "sizeBytes": 1653,
+      "sha256": "fee5eac02331d4f2e21a2cc4e0d38bc2c1b47eb5ce20f9293edba62b6bfe3597",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/BUILD_PROGRESS.md",
+      "sizeBytes": 2326,
+      "sha256": "756b10da90597816d8d471099fba9c2cd58498492525b4a24cc14cb64a6d278a",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/EXPORT_GUIDE.md",
+      "sizeBytes": 1527,
+      "sha256": "1bd1788f20bb0a31dc0cfbc9a28d77d0d40d44f803283de22445512445495853",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/MIROFISH_INTEGRATION_STATUS.md",
+      "sizeBytes": 1181,
+      "sha256": "2df40f78edf41a47d9554dcf6d1ab82c501c3eb686ba704bd78a4b5985b3016b",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/OMNISWARM_ARCHITECTURE.md",
+      "sizeBytes": 1453,
+      "sha256": "3ddf37a2fa7837e728f4e81e48475332155650606be6fc3db4a42476f0a53e17",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/ROBOTICS_ENGINEERING_LAB.md",
+      "sizeBytes": 1714,
+      "sha256": "d7ec5e09c27bb61f932eec8dd4fd7463fa1d26aa167bd3bf79175bbf5e5e267c",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/api-contracts.md",
+      "sizeBytes": 1265,
+      "sha256": "ad1a0195570261f028099867de3ca2652b61bacef6dbaba283119cf0afa685c1",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/architecture.md",
+      "sizeBytes": 1794,
+      "sha256": "099b8f793dccb2ec765e9aee37877ccbd8607b14c66b6e98a946fc871f5152d6",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/developer-guide.md",
+      "sizeBytes": 1173,
+      "sha256": "c00ceadda9d0600e775b2e61f32c3fe4b3fc306fc71a77d9d7461bd22697ef90",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/floating-overlay.md",
+      "sizeBytes": 1161,
+      "sha256": "2c02b1ad24fb4a0d408e1988511227c23b4c3f3550ac4944276b23e41c61f769",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/gemini-setup.md",
+      "sizeBytes": 1341,
+      "sha256": "367e33baa5aa47790d88681a2b015fc4eb345eee660aa38176eceefa5085cc47",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/installation-ryoku.md",
+      "sizeBytes": 1308,
+      "sha256": "a8162f971124a1e7d400640c99da82e1e6e75f63002e78bf029889346f922d40",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/integrations.md",
+      "sizeBytes": 717,
+      "sha256": "fdc7b11c44c1f08f21b7003a4e319cf6c3adcc8cbbc4331e611728a7a23d4459",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/learning-system.md",
+      "sizeBytes": 1153,
+      "sha256": "07140737523b29254cd2bab0c0cba46cef03267f577cc99264dfec40b3f98005",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/memory-model.md",
+      "sizeBytes": 1378,
+      "sha256": "25a61ef3b6bae921bdc8254fd06b7ef59834ff0ac9fb1f1144c67e05c52ddd77",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/pentagi-security-lab.md",
+      "sizeBytes": 313,
+      "sha256": "21c683a3c4a2974e99fac7575b91f7479374542d0e67dbfb169019076af63d43",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/privacy-model.md",
+      "sizeBytes": 1063,
+      "sha256": "60205a07c4f49035128dc673e8dbcae8d20aca95e710028c1681bc218ba49ddd",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/recovery-and-rollback.md",
+      "sizeBytes": 656,
+      "sha256": "2b38fdcba56eebd1712a8e08fac921ec2eb1a265b365657ea52f37c7f8ae3fa5",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/security-model.md",
+      "sizeBytes": 1454,
+      "sha256": "8d2b714241754b26c60ed94ede452ceea29a650098f778792a35c987b505372f",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/troubleshooting.md",
+      "sizeBytes": 725,
+      "sha256": "39dda1fbb31a40949f030919e9847abcdf679ea33f764aea8cfb14d64208dbdd",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/API_CONTRACT_CATALOG.md",
+      "sizeBytes": 4318,
+      "sha256": "b4793229e9f3469fe849c702fc208b93f69920dcea85e482e3fc534b12de0573",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/DATA_OWNERSHIP_MATRIX.md",
+      "sizeBytes": 2908,
+      "sha256": "935fec020a81456800e550a86d90ea879dc6ff75e6d89a212287e20a22311520",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/FINAL_SYSTEM_STATUS.md",
+      "sizeBytes": 3371,
+      "sha256": "9abec9a8d5234a927e145a2fcdc1060b849c4a99069cdc185ec11d7081d9c4c2",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/INTEGRATION_DECISIONS.md",
+      "sizeBytes": 2662,
+      "sha256": "7678b45409726165d93d194ba0f453d530e03d0dd364cfa1ed2ccf25b17adbe3",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/JARVIS_INTEGRATION.md",
+      "sizeBytes": 2949,
+      "sha256": "5fdaeae6ed576fc83db6fb5d76e7cf90f3e0b67b0fc5af080cdfff89bb2e77bc",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/PENTAGI_SECURITY_LAB.md",
+      "sizeBytes": 1997,
+      "sha256": "cb73c53ddf747eeff9108273cccb5af42e9d4d86ed148fb47211fa39a8c6a638",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/REPOSITORY_FORENSIC_AUDIT.md",
+      "sizeBytes": 5525,
+      "sha256": "9ffb7b7e1a0d8cc8cfebe87128614a391639a8183680c1a02491130c4632752d",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/RYOKU_INTEGRATION.md",
+      "sizeBytes": 2646,
+      "sha256": "ceb630a1247070e82282c8eae088b1786b5159e5784bc9cf1f236f7a402b6423",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/SERVICE_OWNERSHIP_MATRIX.md",
+      "sizeBytes": 2835,
+      "sha256": "b735d39869ef9674bc790a26d94f91848c9c1cb00a9e7b28df59be495ab1234c",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/TEST_EVIDENCE_REPORT.md",
+      "sizeBytes": 2282,
+      "sha256": "a68649d61e8bb956d57e3cfed80d444e6a664196fd215a9e75837eb36d022993",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/UNIFIED_ARCHITECTURE.md",
+      "sizeBytes": 3688,
+      "sha256": "79fd15b818b939509373b1d2ca277f3aad19e20a2856577049cac42e9899d896",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/unification/UNIFIED_DEPLOYMENT.md",
+      "sizeBytes": 1506,
+      "sha256": "4a85a40e302b0f5023d3581362bda77a994f89064f7ff7bac556ff7e417219f9",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/upgrade-and-recovery.md",
+      "sizeBytes": 742,
+      "sha256": "1ddd2c54ab3beeb890ea144454441aecb2dbf63833f4ac8ab7121af13ddd656a",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "docs/user-guide.md",
+      "sizeBytes": 2136,
+      "sha256": "b91c6fa760d9f65536657ea869acb805a190543cfb55c9a02a83d824ed84c85b",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "handoff/API_CONTRACTS.md",
+      "sizeBytes": 15071,
+      "sha256": "a26a39de97e6f054e85f92ebe29b514536cc110ce79bdf428022474feab51e8d",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "handoff/API_ENDPOINT_INVENTORY.json",
+      "sizeBytes": 39909,
+      "sha256": "9c2d907fc3023aa7b15283f617a1dd4a3042ca17bc5de9d965596582d39b6e74",
+      "fileType": "json",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "handoff/BASELINE.md",
+      "sizeBytes": 717,
+      "sha256": "1bad376a69518dcdcb07ea086ee8c399356902ce8e48787f42a95d02fea17866",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "handoff/ENVIRONMENT_SETUP.md",
+      "sizeBytes": 1122,
+      "sha256": "5ae08dbb5e5e30cc30806d81b7c185b4603643d9c214f66d18aa1d413520ec3f",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "handoff/FEATURE_PRESERVATION.json",
+      "sizeBytes": 4631,
+      "sha256": "32205afff083378bb494c115e88387a5b14d7e2c90819e203209926e468c43dc",
+      "fileType": "json",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "handoff/LEGAL_AND_SOURCE_OBLIGATIONS.md",
+      "sizeBytes": 903,
+      "sha256": "c519e99ba297538fc9c345a726c58ba64187ef9e0ac8e1785462b3eecbee02e8",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "handoff/SOURCE_VERSION.txt",
+      "sizeBytes": 354,
+      "sha256": "4aea8dffcd7b33884bb71e2a6a07ebe8eb4fca619ad1d51275eefec26c3f6091",
+      "fileType": "txt",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "index.html",
+      "sizeBytes": 1674,
+      "sha256": "b106325586335748239ada4854253909d271efc91475b4efb30ec25b2c2e38dc",
+      "fileType": "html",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "integrations/ryoku/ryoku-plugins/aegis/LICENSE",
+      "sizeBytes": 293,
+      "sha256": "7ff2b294ccf03b6e08565f43886015da16200ff9b9ccaf3d0eeac8eab97eab03",
+      "fileType": "file",
+      "sourceModule": "ryoku-quickshell-plugin",
+      "licenseCategory": "MIT / AGPL-3.0-only (Ryoku Plugin Boundary)"
+    },
+    {
+      "relativePath": "integrations/ryoku/ryoku-plugins/aegis/README.md",
+      "sizeBytes": 1286,
+      "sha256": "aea9e9f7f587f98128deec6dccd27cbab0c60debe59e545bb41f24de5f61732a",
+      "fileType": "md",
+      "sourceModule": "ryoku-quickshell-plugin",
+      "licenseCategory": "MIT / AGPL-3.0-only (Ryoku Plugin Boundary)"
+    },
+    {
+      "relativePath": "integrations/ryoku/ryoku-plugins/aegis/content/Panel.qml",
+      "sizeBytes": 1041,
+      "sha256": "0507d0fed3108d72ee3b834ace4f975ec8e3a1c5eafd26e7141b4a2dac48da82",
+      "fileType": "qml",
+      "sourceModule": "ryoku-quickshell-plugin",
+      "licenseCategory": "MIT / AGPL-3.0-only (Ryoku Plugin Boundary)"
+    },
+    {
+      "relativePath": "integrations/ryoku/ryoku-plugins/aegis/content/Widget.qml",
+      "sizeBytes": 886,
+      "sha256": "4d77f3f18622ef63f9b27578c9d9487646d75d4b819610c73ea788e4af1bc50f",
+      "fileType": "qml",
+      "sourceModule": "ryoku-quickshell-plugin",
+      "licenseCategory": "MIT / AGPL-3.0-only (Ryoku Plugin Boundary)"
+    },
+    {
+      "relativePath": "integrations/ryoku/ryoku-plugins/aegis/manifest.json",
+      "sizeBytes": 1274,
+      "sha256": "44b02e79a055c95ebf42cef18b92bb14a8c3c76be7947072c9c24b8a8434bc10",
+      "fileType": "json",
+      "sourceModule": "ryoku-quickshell-plugin",
+      "licenseCategory": "MIT / AGPL-3.0-only (Ryoku Plugin Boundary)"
+    },
+    {
+      "relativePath": "integrations/ryoku/ryoku-plugins/aegis/service/Main.qml",
+      "sizeBytes": 1662,
+      "sha256": "c5b386bed6e8ecd7ef4261aff99420bcf3cbeb8d9ba5e93f03e8b84909a9a0fd",
+      "fileType": "qml",
+      "sourceModule": "ryoku-quickshell-plugin",
+      "licenseCategory": "MIT / AGPL-3.0-only (Ryoku Plugin Boundary)"
+    },
+    {
+      "relativePath": "metadata.json",
+      "sizeBytes": 381,
+      "sha256": "9a43a5e61ffce760e640776d26e6c0cb39ffc36450637d366d1a8d0383e398ad",
+      "fileType": "json",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "package.json",
+      "sizeBytes": 968,
+      "sha256": "164542c74129c10018df8bfa2a5f0fa6f14db1dceeec63a003089af6600697c7",
+      "fileType": "json",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "packaging/release/README.md",
+      "sizeBytes": 1309,
+      "sha256": "10640379ed33fa61423864cd134d7455870167385b7cf2b58acea46e99f9f20f",
+      "fileType": "md",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "packaging/ryoku/aegis.desktop",
+      "sizeBytes": 785,
+      "sha256": "6be70e5e4cdfd6cc24ac2f0cf50affdb05eaf9c1b57c77242873eab6ea742ad1",
+      "fileType": "desktop",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "packaging/systemd/aegis-core.service",
+      "sizeBytes": 431,
+      "sha256": "9f8fd06997b47ba3dfb5c854ae0bca554e7c4c353cafb5db40e58fc6f2ed3f9d",
+      "fileType": "service",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "packaging/systemd/aegis-overlay.service",
+      "sizeBytes": 390,
+      "sha256": "3ec2a4b4391e3bf9466d1eaffe5d13fbf49c4ffefaf3dd7e7971c257bee75eee",
+      "fileType": "service",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "public/showcase/THIRD_PARTY_NOTICES.md",
+      "sizeBytes": 2586,
+      "sha256": "8dabd01de9d71c13f7ba1424c18abe4847b2657c605924db63a28798b216e083",
+      "fileType": "md",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/desktop.html",
+      "sizeBytes": 3439,
+      "sha256": "f87562fa74015441c09012a0e2faed12577975248d52873224ecc8ee816f88f6",
+      "fileType": "html",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/10-dither.js",
+      "sizeBytes": 61331,
+      "sha256": "4f63c2491b4ba71f55b1605b15074f8e0256832087a25c8aa2197310e11bf079",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/12-sidekick.js",
+      "sizeBytes": 366,
+      "sha256": "af6988224a89382e02409af00a4c1f97212edab3bbc1071ebaa9638d6d3e5ab6",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/agent-cards.js",
+      "sizeBytes": 8567,
+      "sha256": "4625e10d36f7be9c110021d71c2fed94ae68574035d5c6f2be8765ae40cadbee",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/agent-home.js",
+      "sizeBytes": 32770,
+      "sha256": "808f832ea097373cbc22c6a6aea26944cf2111aa00527d52261fc319959b81d7",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/agent-panel.js",
+      "sizeBytes": 16987,
+      "sha256": "9b89bc8a75a8026d207d1f48f49d861ada14836be9062767b1eef5ca21721084",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/agent-tools.js",
+      "sizeBytes": 6151,
+      "sha256": "a049547b3db12699f24e9e51ba8a469e6b4a0b8a3ecfcd986e10188adebdc116",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/agent.js",
+      "sizeBytes": 81556,
+      "sha256": "35495aa1154c50baf8a0f9dd544983d7f16bead6b35b78f2e12c19e25e6374f4",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/ask-bar.js",
+      "sizeBytes": 9207,
+      "sha256": "2d7558a6308da54cfe887094c831054d8318d3917f9be81031b864268310aa2b",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/core.js",
+      "sizeBytes": 42983,
+      "sha256": "c75c0261bad2a1af5672674f0f4f2f065142a586dc5ec6058f55486ed2cf68ff",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/glass.js",
+      "sizeBytes": 8749,
+      "sha256": "cae9c9f3420e6187cae5d414763502788e009f30adbab43d1e8999c5c6ad85bc",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/host.js",
+      "sizeBytes": 33177,
+      "sha256": "327977a2b86a2674b1eee0170e3ad62a59f8c60d9e36431ec15990a2903b787b",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/ink.js",
+      "sizeBytes": 184047,
+      "sha256": "60369305a6cbb3413961a5da7dacd311c675c090b28cf1abf741bdf0f4bf2e02",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/ink3d.js",
+      "sizeBytes": 12201,
+      "sha256": "084e3aedcf6a455a7c1a1bc9ab815acdd859ee3099aada4f1116e540c1a19dc0",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/jarvis.js",
+      "sizeBytes": 10151,
+      "sha256": "266ce8bfd531305af969936b8aeb6baf6cf07f71c1c0ef19dc3f481ba747f83b",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/markdown.js",
+      "sizeBytes": 9124,
+      "sha256": "5b6237aa5a88f2ac989ed15d1f7d90dda06a0d43641ca352356c33ef8a10cb80",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/minis.js",
+      "sizeBytes": 13380,
+      "sha256": "80228b1723f73bc785b333039123e6e16a5632621ad50f33f188ad9b42fa6c63",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/notch.js",
+      "sizeBytes": 56975,
+      "sha256": "2ae9e7a30414accf8a13a7173cd8843cb300e4842fe6dafdff98897c623f2569",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/pen.js",
+      "sizeBytes": 4103,
+      "sha256": "e3773bafa96a284f588a59d040a6e1499407d0fad116bcb51b770f280a46daed",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/people.js",
+      "sizeBytes": 25842,
+      "sha256": "e528d160066e856f14faf24631708366e54b0a02c5cc9f25da1ab369c150423e",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/sfx.js",
+      "sizeBytes": 11008,
+      "sha256": "7f890a0f7dc2bfc2403941a2991a094162b7220acfb1ba7627f850a7c1419378",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/sidebar.js",
+      "sizeBytes": 2944,
+      "sha256": "aea8baa0d4f355ce92123015578350e7feeab332794a8080d900cb2ae05c1987",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/voice-out.js",
+      "sizeBytes": 6390,
+      "sha256": "4ca7a67e70f8f6f2998be8fdaaaf06123c31d9e7722d1e8a1d7f98a625fdcf4a",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/jarvis/world.js",
+      "sizeBytes": 72052,
+      "sha256": "41f5a5ca9f5be82840696f0f3014706c779182c1a71d9588a80f87ef683b6cfc",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/onboarding/fonts/OFL-Doto.txt",
+      "sizeBytes": 4382,
+      "sha256": "26a7b58bdba6cda8a78ca6e8b3791d8013b8abc6d5e6519f84193893aee02020",
+      "fileType": "txt",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/onboarding/fonts/OFL-MartianMono.txt",
+      "sizeBytes": 4390,
+      "sha256": "ddafd2c3f37ef1d83ef284ca63e159befd3820850c5e9eded14ca52eee92c256",
+      "fileType": "txt",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/onboarding/fonts/OFL-ReadexPro.txt",
+      "sizeBytes": 4392,
+      "sha256": "3c9ee4cebc80a5fbdffbdbee28290ce0d3f359dbf4262fec4f80f6eb81a67ff7",
+      "fileType": "txt",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/onboarding/fonts/doto.woff2",
+      "sizeBytes": 6024,
+      "sha256": "973562ff04b73bcf8f5d3870b90a83aa21dfe124e4eadb0fb76795b0e1fb16b6",
+      "fileType": "woff2",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/onboarding/fonts/martian-mono.woff2",
+      "sizeBytes": 38392,
+      "sha256": "debf9154726c626f203b2f9f1b1aa855123326ca5b7e88527f72dbf07659dbe5",
+      "fileType": "woff2",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/onboarding/fonts/readex-pro-arabic.woff2",
+      "sizeBytes": 22864,
+      "sha256": "b5815b71c48e513b5e65eb281dd53e5d6a556d6dac511a5d2cd00d628850d5c4",
+      "fileType": "woff2",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/onboarding/index.html",
+      "sizeBytes": 17897,
+      "sha256": "ce89aafe98b05f95178f9e6dc41e20124ac8c1f8a0c1792030008238fe4f5c7f",
+      "fileType": "html",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/onboarding/onboarding.css",
+      "sizeBytes": 27610,
+      "sha256": "698b594c9f8d17a4472088e3a3fca155299133a9473d21e288e68f01fd81651e",
+      "fileType": "css",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/onboarding/onboarding.js",
+      "sizeBytes": 108135,
+      "sha256": "95e5754012692df44e6c097031a0f18aa52a1b9bd4f3f4cdeaa45ca5dfb89540",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/panel/index.html",
+      "sizeBytes": 5236,
+      "sha256": "0644c9fd7ee3026637e1b0613fb85fe726e85abb965ab295f2dfe91c648c9dbd",
+      "fileType": "html",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/panel/panel.css",
+      "sizeBytes": 25803,
+      "sha256": "b6a8ea483a8d8e6a9a9dd1a3612b68b515b69c5f6b09cba63f9dd8a3b6f5f813",
+      "fileType": "css",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/panel/panel.js",
+      "sizeBytes": 119354,
+      "sha256": "9629771c542d65c091b236e9af3096b0a7b984689d8f4bbe1db0d6368aa20adb",
+      "fileType": "js",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "public/showcase/panel/whatsnew.json",
+      "sizeBytes": 33832,
+      "sha256": "d9b8b37d55b058bab12c1641947e80ae4522e2707b9703e568fd3559149cd62d",
+      "fileType": "json",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "scripts/build-release-handoff.ts",
+      "sizeBytes": 63606,
+      "sha256": "bb21181d4c69928c21129c55b6e9c8f98ae009ba4a1da6553c44c8c1af36b761",
+      "fileType": "ts",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "scripts/target-b-install-ryoku.sh",
+      "sizeBytes": 3013,
+      "sha256": "700a5056e8c4960841d8ec39f6957582ad40bce2d99889dd1de1f30b1fe1fdf0",
+      "fileType": "sh",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "scripts/target-b-preflight-and-reconcile.sh",
+      "sizeBytes": 2607,
+      "sha256": "76dcecbc47db938a101feafe0d8eb60b4b0be207602bccec06513722315c8ba7",
+      "fileType": "sh",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "server.ts",
+      "sizeBytes": 56160,
+      "sha256": "9ae3be2435d1354e9deeb913b541136e3fdfc7ee0fb627f74cf09f4d7e6e99ad",
+      "fileType": "ts",
+      "sourceModule": "aegis-core",
+      "licenseCategory": "AGPL-3.0-only (AEGIS Core L1-L6)"
+    },
+    {
+      "relativePath": "src/App.tsx",
+      "sizeBytes": 55472,
+      "sha256": "35e93ebe9bd3c5560c01df91e845447c48f4577f6482f228878fcf92f4ad1cfc",
+      "fileType": "tsx",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "src/components/AegisEngineeringWorkspaces.tsx",
+      "sizeBytes": 91282,
+      "sha256": "303e2836d48d7b443ead0b01542314bba9d3306c8ba4fb513d7063308117b40c",
+      "fileType": "tsx",
+      "sourceModule": "aegis-engineering-os",
+      "licenseCategory": "AGPL-3.0-only (AEGIS Engineering Labs)"
+    },
+    {
+      "relativePath": "src/components/AegisExecutivePanels.tsx",
+      "sizeBytes": 59293,
+      "sha256": "978d9544089f7082aeb7b7ef943488dcf4fb3880ad0b4ae675598c640da59962",
+      "fileType": "tsx",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "src/components/AegisFloatingOverlay.tsx",
+      "sizeBytes": 17981,
+      "sha256": "1f25bd34205f6b59e7d2b923c7bdece57e653d9b022b744ec6c9112b4b8ea823",
+      "fileType": "tsx",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "src/components/AegisLearningAndSearch.tsx",
+      "sizeBytes": 37527,
+      "sha256": "dbfb777829f8ffb57cef2011a04db68606235323d9c57f88abdae772ee60b370",
+      "fileType": "tsx",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "src/components/AegisOmniswarmPanels.tsx",
+      "sizeBytes": 78907,
+      "sha256": "26bb570148bc5dc3082ed3d252512d87b088bb15b2d00353b588e9ab8d9ccd9f",
+      "fileType": "tsx",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "src/components/JarvisControlPanels.tsx",
+      "sizeBytes": 88063,
+      "sha256": "6fea873466eb6a5510446be1808792a5cbc70e8522ebb26f0ed8fca4ab23188f",
+      "fileType": "tsx",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "src/components/JarvisDitherAvatar.tsx",
+      "sizeBytes": 7161,
+      "sha256": "7aa07b30ea578b2963ea44cb3842ee7a2f23a47605551fb81a7579994ee1ce04",
+      "fileType": "tsx",
+      "sourceModule": "jarvis-ui",
+      "licenseCategory": "AGPL-3.0-only (Jarvis Derived UI)"
+    },
+    {
+      "relativePath": "src/core/aegisEngine.test.ts",
+      "sizeBytes": 33086,
+      "sha256": "caf5ef11f8c81ddeb3fdef5f713fd1f33cb81f5b8d7bc893d4182e0a3c7892f0",
+      "fileType": "ts",
+      "sourceModule": "aegis-core",
+      "licenseCategory": "AGPL-3.0-only (AEGIS Core L1-L6)"
+    },
+    {
+      "relativePath": "src/core/aegisEngine.ts",
+      "sizeBytes": 206920,
+      "sha256": "284d284e1a234dbea8339136f16897caa99f2a7471690352f74098a58c4add2b",
+      "fileType": "ts",
+      "sourceModule": "aegis-core",
+      "licenseCategory": "AGPL-3.0-only (AEGIS Core L1-L6)"
+    },
+    {
+      "relativePath": "src/core/engineeringOsEngine.ts",
+      "sizeBytes": 101392,
+      "sha256": "afc9848e82c0a14125d76676d101c002c32b4df78d50e88575cf5293799fb5a9",
+      "fileType": "ts",
+      "sourceModule": "aegis-engineering-os",
+      "licenseCategory": "AGPL-3.0-only (AEGIS Engineering Labs)"
+    },
+    {
+      "relativePath": "src/core/omniswarmEngine.ts",
+      "sizeBytes": 140712,
+      "sha256": "e618d27d75b77a0e42ac894d4373f9728478b47a1268c78556edd20e5c058a80",
+      "fileType": "ts",
+      "sourceModule": "omniswarm-mirofish-oasis",
+      "licenseCategory": "AGPL-3.0-only / Apache-2.0 (OASIS v0.2.6 Adapter)"
+    },
+    {
+      "relativePath": "src/index.css",
+      "sizeBytes": 2120,
+      "sha256": "9e13462ad9ba008f25b9c25c05da47a8e959271716116c482d3699e290a1c60e",
+      "fileType": "css",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "src/main.tsx",
+      "sizeBytes": 159,
+      "sha256": "30d02ee59cb6576973dea4368093b2dcae692a40668f288fdbc66a114873fcd3",
+      "fileType": "tsx",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "tsconfig.json",
+      "sizeBytes": 587,
+      "sha256": "de14d59325f5a54c343ec48a073f32187abc728d1460b900b19a1758849b53a5",
+      "fileType": "json",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    },
+    {
+      "relativePath": "vite.config.ts",
+      "sizeBytes": 1476,
+      "sha256": "5c317b39e41ca016ab32286f970e72d6a20a8df2f7db81ac61e661a7d3e4760d",
+      "fileType": "ts",
+      "sourceModule": "aegis-platform-docs-and-tooling",
+      "licenseCategory": "AGPL-3.0-only"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Unified AEGIS License & Provenance Inventory
+
+| Source Repository | Evaluated Commit SHA | Primary License | Embedded / Third-Party Notices | Redistribution & Integration Compliance |
+| :--- | :--- | :--- | :--- | :--- |
+| `adarshjiiidev/Aegis.git` | `00786500c319d92d3b57cac8c12ae5f8e2f01925` | First-Party AEGIS Core | Python (`FastAPI`, `Pydantic`, `SQLite`) + Rust (`sha2`, `ed25519-dalek`, `pyo3`) | Canonical executive core; full source preserved. |
+| `adarshjiiidev/jarvis.git` | `7b55cf5ebdd37e08a2753c654e841b6a90494708` | **AGPL-3.0** (`LICENSE`) | `THIRD_PARTY_NOTICES.md`: Roamies & gg-framework by Ken Kai; Doto, Martian Mono, Readex Pro fonts under **SIL OFL 1.1** | Complete UI, dither shaders, character rigs, and OFL font notices preserved in `/public/showcase/` and unified React views. Source remains open under AGPL-3.0 compatibility. |
+| `adarshjiiidev/pentagi.git` | `cffed9485aa1cca70762cd08a57ac62a80406258` | **MIT License** + **PentAGI EULA** (`LICENSE`, `EULA.md`, `NOTICE`) | Go stdlib, `gqlgen`, `pgvector`, React/Tailwind frontend components under MIT/Apache-2.0 | Integrated as an isolated subsystem via typed API adapter (`src/core/pentagiEngine.ts`). EULA Acceptable Use (explicit target authorization & non-critical infrastructure rules) enforced in code. |
+| `adarshjiiidev/Temp-Agies-Second-Brain.git` | `9239961dfba47690cf5e922b1b34fbd0ccb70ddb` | First-Party AEGIS Second Brain | React 19, Lucide Icons (ISC), Tailwind CSS (MIT) | Visual dashboard panels (`TaskBoard`, `SystemGraph`, `VaultExplorer`, `ObsidianGraph`, `DoctorPanel`, `VoicePanel`) unified with the Jarvis-first primary interface. |
+| `Ryoku-dev/ryoku.git` | `0bf11741b22f69f22ad2733025671c7d0a5e1a47` | **GPL-3.0** (`LICENSE`, `NOTICE`) | Quickshell, Hyprland IPC, `Ryoku.PluginKit` QML API | Not forked or patched. AEGIS integrates strictly as a user-space Quickshell plugin (`integrations/ryoku/ryoku-plugins/aegis/`) following rules R1–R11. |

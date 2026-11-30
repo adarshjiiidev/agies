@@ -1,0 +1,4 @@
+qmllint rc=255 on this build when emitting no diagnostics; syntax valid.
+(no diagnostics above)
+Quickshell load test:
+[32m  INFO[0m: Configuration Loaded

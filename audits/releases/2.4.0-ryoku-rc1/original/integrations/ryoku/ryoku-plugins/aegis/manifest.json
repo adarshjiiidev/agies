@@ -1,0 +1,49 @@
+{
+  "id": "aegis",
+  "name": "AEGIS Executive Status",
+  "version": "2.4.0",
+  "description": "Displays AEGIS L1-L6 status, active mission, pending L5 approval count, capture indicator, emergency stop, and quick launcher for the Jarvis-first AEGIS workspace.",
+  "author": "Adarsh Dev <adarshjiiidev@gmail.com>",
+  "license": "GPL-3.0-only",
+  "official": false,
+  "surfaces": ["bar"],
+  "entryPoints": {
+    "service": "service/Main.qml",
+    "widget": "content/Widget.qml",
+    "panel": "content/Panel.qml"
+  },
+  "dependencies": {
+    "commands": ["curl", "xdg-open"]
+  },
+  "capabilities": {
+    "network": ["127.0.0.1:3000", "127.0.0.1:8765"],
+    "privileged": []
+  },
+  "metadata": {
+    "settings": [
+      {
+        "key": "pollIntervalMs",
+        "label": "Status Poll Interval (ms)",
+        "type": "int",
+        "default": 3000
+      },
+      {
+        "key": "showMissionTitle",
+        "label": "Show Active Mission in Bar",
+        "type": "toggle",
+        "default": true
+      },
+      {
+        "key": "rashinMode",
+        "label": "Rashin / Prowl Integration Mode",
+        "type": "choice",
+        "choices": ["coexist", "adapter", "aegis-primary"],
+        "default": "adapter"
+      }
+    ]
+  },
+  "files": [
+    "README.md",
+    "LICENSE"
+  ]
+}

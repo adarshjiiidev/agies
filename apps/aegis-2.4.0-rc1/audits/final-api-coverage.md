@@ -1,0 +1,202 @@
+# Phase 02 & 06 — Final API Coverage Summary
+
+Total registered Express routes in `server.ts`: **66**
+
+- **`GET /api/aegis/events/stream`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/state`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/health`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/doctor`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/audit`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/audit/verify`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/gemini/status`** (L3 Gemini Provider Adapter)
+  - Policy Gate: `L3 Privacy Gate (P0 blocks external egress; P1 requires consentEgress=true)`
+  - External Dependency: `Optional Google Gemini API (when configured via rotated local key)`
+- **`POST /api/aegis/gemini/interact`** (L3 Gemini Provider Adapter)
+  - Policy Gate: `L3 Privacy Gate (P0 blocks external egress; P1 requires consentEgress=true)`
+  - External Dependency: `Optional Google Gemini API (when configured via rotated local key)`
+- **`POST /api/aegis/gemini/stream`** (L3 Gemini Provider Adapter)
+  - Policy Gate: `L3 Privacy Gate (P0 blocks external egress; P1 requires consentEgress=true)`
+  - External Dependency: `Optional Google Gemini API (when configured via rotated local key)`
+- **`POST /api/aegis/chat`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/overlay`** (Always-Floating Transparent Overlay)
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/overlay`** (Always-Floating Transparent Overlay)
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/learning/signal`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/learning/candidates/:id/review`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/learning/feedback`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/learning/skills/:id/transition`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/learning/evaluate`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/learning/rollback`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/learning/controls`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/projects`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/projects/:id/index`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`DELETE /api/aegis/projects/:id`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/leases`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/leases/:id/cancel`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/search`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/jarvis/action`** (Jarvis 11-Page Companion UI)
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/secondbrain`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/missions`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/capabilities/invoke`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/approvals/:id/decide`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/agentmoe/delegate`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/memory`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/memory/:id/review`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`DELETE /api/aegis/memory/:id`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/pentagi/engagements`** (PentAGI Security Lab)
+  - Policy Gate: `L5 Single-Use Lease + DOCKER_INSIDE=false + Scope Allowlist`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/pentagi/engagements/:id/control`** (PentAGI Security Lab)
+  - Policy Gate: `L5 Single-Use Lease + DOCKER_INSIDE=false + Scope Allowlist`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/ryoku/bar-status`** (Ryoku & Quickshell Desktop Bridge)
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/ryoku/action`** (Ryoku & Quickshell Desktop Bridge)
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/desktop/emergency-stop`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/backup`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/restore`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/cli/lifecycle`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/omniswarm`** (120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation)
+  - Policy Gate: `L5 Parent-Child Budget Ceiling & Independent Review Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/omniswarm/missions`** (120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation)
+  - Policy Gate: `L5 Parent-Child Budget Ceiling & Independent Review Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/omniswarm/agents/:id/toggle`** (120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation)
+  - Policy Gate: `L5 Parent-Child Budget Ceiling & Independent Review Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/omniswarm/teams`** (120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation)
+  - Policy Gate: `L5 Parent-Child Budget Ceiling & Independent Review Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/omniswarm/scheduler`** (120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation)
+  - Policy Gate: `L5 Parent-Child Budget Ceiling & Independent Review Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/omniswarm/security-probe`** (120-Agent Omniswarm & MiroFish/OASIS v0.2.6 Simulation)
+  - Policy Gate: `L5 Parent-Child Budget Ceiling & Independent Review Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/mirofish/projects`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/mirofish/projects/:id/step`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/mirofish/projects/:id/interact`** (Governed Continuous Learning & Incremental SHA-256 Indexer)
+  - Policy Gate: `L5 Quarantine & Benchmark Non-Regression Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/forge/build`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/inference/benchmark`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/inference/request-download`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/robotics/simulate`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/robotics/curriculum/toggle`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/robotics/generate-project`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/world/layer-toggle`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/finance/portfolio`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/desktop/explain-screen`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/hardware/profile`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/customization`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`POST /api/aegis/os/automation/run`** (Engineering OS (Robotics, Software Forge, AI Inference, World Observatory, Screen Explainer))
+  - Policy Gate: `L5 No-Auto-Download / No-Auto-Trading / Secret Redaction Gate`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/release/manifest`** (Release Candidate & Export Verification API)
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`GET /api/aegis/release/download-zip`** (Release Candidate & Export Verification API)
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
+- **`GET *all`** (Core & Governance (L1-L6))
+  - Policy Gate: `L5 Audit Chain & Principal Check`
+  - External Dependency: `None (100% Local State)`
