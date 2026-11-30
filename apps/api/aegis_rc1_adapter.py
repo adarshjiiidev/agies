@@ -381,6 +381,91 @@ def rc1_unimplemented_read(path: str, principal: str = Depends(require_principal
 import time as _time_mod
 app.state._aegis_started_at = _time_mod.time()
 
+
+# ---------------------------------------------------------------------------
+# AEGIS 2.4.1 cloud-only AI gateway (provider-neutral; ZERO local models).
+# Single FastAPI authority. No local inference; no model download; no local
+# fallback; provider default disabled; no key accepted active; Gemini disabled
+# until eligibility independently established; no paid fallback; consent +
+# classification; audit metadata without private contents; no UI direct provider;
+# cloud model NEVER executes shell / manipulates local; execution stays FastAPI.
+# ---------------------------------------------------------------------------
+from cloud_ai_gateway import CloudAIGateway, zero_local_inference_status, gemini_eligible, WORKSPACES, GEMINI_PROVIDER_UNAVAILABLE, PROVIDER_DEFAULT_STATE  # noqa: E402
+
+_cloud_ai = CloudAIGateway(app.state.providers, app.state.audit)
+app.state.cloud_ai = _cloud_ai
+
+_cloud_router = router  # reuse main adapter router; /{path} catchall is low-priority
+
+
+@router.get("/ai/policy")
+def cloud_ai_policy(principal: str = Depends(require_principal)):
+    return {"ok": True, **zero_local_inference_status(), "workspaces": WORKSPACES,
+            "provider_state": _cloud_ai.provider_state(),
+            "no_ui_direct_provider": True, "no_cloud_execution": True,
+            "no_key_accepted_active": True, "no_silent_paid_billing": True,
+            "no_adult_or_third_party_key_workaround": True, "non_ai_workflows_unaffected": True,
+            "no_reused_exposed_key": True}
+
+
+@router.get("/ai/providers")
+def cloud_ai_providers(principal: str = Depends(require_principal)):
+    """Provider capability registry (no secrets; never exposes secret_ref value)."""
+    try:
+        provs = app.state.providers.list_providers()
+    except Exception:
+        provs = []
+    for p in provs:
+        p.pop("secret_ref", None)
+        if p.get("id") == "gemini" and not gemini_eligible():
+            p["state"] = GEMINI_PROVIDER_UNAVAILABLE
+        else:
+            p["state"] = "enabled" if p.get("enabled") else PROVIDER_DEFAULT_STATE
+    return {"ok": True, "providers": provs, "provider_default_state": PROVIDER_DEFAULT_STATE,
+            "gemini_state": (GEMINI_PROVIDER_UNAVAILABLE if not gemini_eligible() else "eligible-unverified-credentials"),
+            "no_key_accepted_active": True}
+
+
+@router.get("/ai/usage")
+def cloud_ai_usage(request: Request, principal: str = Depends(require_principal)):
+    return app.state.cloud_ai.usage_dashboard(principal, request.query_params.get("project"))
+
+
+@router.post("/ai/infer")
+async def cloud_ai_infer(request: Request, principal: str = Depends(require_principal)):
+    """Governed cloud inference routing. NOT called by UI directly against provider.
+    Provider default disabled => no external call. No local inference/fallback. No fake success.
+    Cloud output is UNTRUSTED; cannot execute; execution/approval/fs/memory/audit remain FastAPI."""
+    body = await request.json()
+    messages = body.get("messages", [])
+    # audit without private prompt contents; classifications declared
+    result = await app.state.cloud_ai.route_and_call(
+        principal=principal,
+        project=body.get("project"),
+        provider_id=body.get("provider_id"),
+        model=body.get("model"),
+        messages=messages,
+        workspace=body.get("workspace", "assistant"),
+        external_ok=bool(body.get("external_ok", False)),
+        external_consent=bool(body.get("external_consent", False)),
+        local_only=app.state.providers.local_only(),
+        classifications=list(body.get("classifications", ["sensitive"])),  # default restrictive
+        est_tokens=int(body.get("est_tokens", 0)),
+        timeout=float(body.get("timeout", 30.0)),
+        streaming=bool(body.get("streaming", False)),
+    )
+    # no automatic execution; cloud output untrusted; caller must go through /api/v1 governed execution separately
+    return result
+
+
+# cloud routes added to `router`; move catch-all `/{path}` to the END of router.routes
+def _move_catchall_last(r):
+    pat = [x for x in r.routes if getattr(x, "path", "") == "/{path:path}"]
+    rest = [x for x in r.routes if getattr(x, "path", "") != "/{path:path}"]
+    r.routes[:] = rest + pat
+_move_catchall_last(router)
+# cloud routes added to `router`; existing `/{path}` catchall moved last
+
 # Register adapter routes BEFORE the root static mount so /api/aegis/* is not shadowed.
 _before = len(app.router.routes)
 app.include_router(router, prefix="/api/aegis")
