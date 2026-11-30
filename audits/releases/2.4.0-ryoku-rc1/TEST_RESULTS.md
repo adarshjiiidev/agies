@@ -49,7 +49,7 @@ Auth/security PASSED: `test_health_public`, `test_api_requires_auth`, `test_bear
 - **8765 unchanged** before/after; `127.0.0.1:8765` active `aegis.service`; not touched. 
 - **8770 `127.0.0.1` only**; **no `0.0.0.0`/`::` wildcard**; no LAN; single `aegis-2.4.0-rc1.service`; no duplicates. 
 - **Secrets scan:** no `AIza…`/`sk-…`/`AKIA…`/`GEMINI_API_KEY=`/`PRIVATE KEY`/`admin.token` in **bundle**, **logs**, **unit**, **reports**; secrets not in Git; `.env*` placeholders; SafeFS unchanged. 
-- **SQLite:** `.aegis/aegis.db` `PRAGMA integrity_check`=ok; online backup; not overwritten; `admin.token` 0600 intact. 
+- **SQLite:** `.aegis/aegis.db` `PRAGMA integrity_check`=ok; online backup; **not reset/replaced; no data loss** (memories/principals/api_tokens unchanged; audit log only **appended**; original `audit_log`=551 preserved + appended); `admin.token` 0600 intact. 
 
 ## Skipped / not-runtime-tested (honest; NOT claimed)
 - `bun` reproducible install (bun absent). 

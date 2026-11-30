@@ -4,7 +4,7 @@
 
 ## Protected baseline
 - Repo NOT deleted/reset/cleaned/recreated. Branch `integration/aegis-2.4.0-ryoku-rc1`. No `git reset --hard`/`git clean`/recursive destructive delete/broad overwrite. 
-- Not overwritten: `apps/api/aegis_api/`, `apps/desktop/ui/`, `migrations/`, SQLite DBs, `.aegis/`, memory, audit logs, auth secrets, user settings, Ryoku config, existing plugins, `apps/overlay`. **Provenance + licenses preserved.**
+- Not reset/replaced/clobbered: `apps/api/aegis_api/`, `apps/desktop/ui/`, `migrations/`, SQLite DBs, `.aegis/`, memory, audit logs, auth secrets, user settings, Ryoku config, existing plugins, `apps/overlay`. **Provenance + licenses preserved.** No data loss; governed app appends (audit); timestamped backup + `PRAGMA integrity_check`.
 - **Port 8765 strictly protected** (`aegis.service`, Agies-Rebuild, separate): not stopped/bound/restarted/reconfigured/touched. **8770 inspected before use; installer verifies ownership; refuses if owned; no replace.** Loopback only.
 
 ## Timestamped backup (outside repo; never overwrites; no secrets in report)
