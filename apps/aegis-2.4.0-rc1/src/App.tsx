@@ -102,17 +102,26 @@ export function App() {
   }, []);
 
   const fetchState = useCallback(async () => {
+    // Public readiness probe from the single authoritative FastAPI backend.
+    // Authenticated adapter state is only read when a session has been explicitly
+    // established; no token is ever placed in browser code or storage by AEGIS.
     try {
-      const res = await fetch('/api/aegis/state');
+      const res = await fetch('/api/v1/health', { credentials: 'same-origin' });
       const data = await res.json();
-      if (data.ok) {
-        setState(data.state);
-        setGeminiConfigured(Boolean(data.geminiConfigured));
-        setAuditVerification(data.auditVerification);
-        setDoctor(data.doctor);
+      if (!res.ok || !data.ok) return;
+      const authenticated = Boolean((window as unknown as { __AEGIS_AUTHENTICATED__?: boolean }).__AEGIS_AUTHENTICATED__);
+      if (!authenticated) return; // client-side engine state already seeded; never fake a privileged read
+      const sr = await fetch('/api/aegis/state', { credentials: 'same-origin' });
+      if (!sr.ok) return;
+      const sd = await sr.json();
+      if (sd.ok) {
+        setState(sd.state);
+        setGeminiConfigured(Boolean(sd.geminiConfigured));
+        setAuditVerification(sd.auditVerification);
+        setDoctor(sd.doctor);
       }
     } catch (err) {
-      console.error('Failed to fetch AEGIS state:', err);
+      console.error('AEGIS authority probe failed:', err);
     }
   }, []);
 
@@ -122,6 +131,10 @@ export function App() {
 
   // Connect Unified SSE Event Stream (/api/aegis/events/stream)
   useEffect(() => {
+    // Event streaming requires an authenticated principal. The frontend never
+    // stores or injects a token; a session must be established by the user via
+    // /api/v1/auth/login before this stream is opened.
+    if (!(window as unknown as { __AEGIS_AUTHENTICATED__?: boolean }).__AEGIS_AUTHENTICATED__) return;
     const es = new EventSource('/api/aegis/events/stream');
     es.addEventListener('connected', () => {
       setSseConnected(true);
@@ -1218,7 +1231,7 @@ export function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#051214] text-[#ecfdf8] flex flex-col">
+    <div className="j-shell">
       {/* ================================================================= */}
       {/* ALWAYS-FLOATING TRANSPARENT OVERLAY (With Real Click-Through)     */}
       {/* ================================================================= */}
@@ -1257,7 +1270,7 @@ export function App() {
       {/* ================================================================= */}
       {/* PERSISTENT JARVIS COMPANION HEADER & RYOKU TOP BAR CONTROLS       */}
       {/* ================================================================= */}
-      <header className="border-b border-[#78ffe2]/20 bg-[#071a1c]/95 sticky top-0 z-30 backdrop-blur-md">
+      <header className="j-topbar">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
           {/* Left: Live 60fps Ordered-Dither Jarvis Companion + Title & Status */}
           <div className="flex items-center gap-4">
@@ -1385,39 +1398,49 @@ export function App() {
           </div>
         </div>
 
-        {/* Workspace Navigation Bar */}
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pb-2.5 flex flex-wrap items-center gap-1.5">
-          {WORKSPACE_TABS.map((tab) => {
-            const active = workspace === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                data-testid={`nav-${tab.id}`}
-                onClick={() => setWorkspace(tab.id)}
-                className={`px-3 py-1.5 rounded text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                  active
-                    ? 'bg-[#78ffe2] text-[#051214] font-semibold shadow-[0_0_16px_rgba(120,255,226,0.25)]'
-                    : 'bg-[#051214]/70 text-[#ecfdf8]/75 border border-[#78ffe2]/20 hover:border-[#78ffe2]/50 hover:text-[#ecfdf8]'
-                }`}
-              >
-                <span>{tab.label}</span>
-                {tab.badge !== undefined && tab.badge > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded font-mono text-[11px] tabular-nums ${
-                      active
-                        ? 'bg-[#051214] text-[#78ffe2]'
-                        : 'bg-amber-400/20 text-amber-300 border border-amber-400/40'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
       </header>
+
+      {/* ================================================================= */}
+      {/* JARVIS SHARED SHELL — sidebar navigation (single AEGIS authority) */}
+      {/* ================================================================= */}
+      <div className="j-body">
+        <aside className="j-side">
+          <div className="j-brand" style={{ padding: '4px 8px 10px' }}>
+            <span className="j-led" aria-hidden="true" />
+            <h2 className="j-brand-title" style={{ fontSize: 16 }}>JARVIS</h2>
+            <span className="j-badge">AEGIS</span>
+          </div>
+          <ul className="j-nav" role="navigation" aria-label="Jarvis workspaces">
+            {WORKSPACE_TABS.map((tab) => {
+              const active = workspace === tab.id;
+              return (
+                <li key={tab.id}>
+                  <button
+                    type="button"
+                    data-testid={`nav-${tab.id}`}
+                    aria-current={active ? 'page' : undefined}
+                    className={`j-navi${tab.badge ? ' flag' : ''}`}
+                    onClick={() => setWorkspace(tab.id)}
+                  >
+                    <span>{tab.label}</span>
+                    {tab.badge !== undefined && tab.badge > 0 && <span className="j-dot" title={String(tab.badge)} />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="j-muted" style={{ marginTop: 12 }}>
+            One authority · FastAPI · loopback only. Cloud AI disabled until eligibility + consent.
+          </p>
+        </aside>
+
+        <div className="j-main j-pane">
+          <div className="j-page-head">
+            <h2 className="j-page-title">{WORKSPACE_TABS.find((t) => t.id === workspace)?.label ?? 'Jarvis'}</h2>
+            <span className="j-status" data-state={auditVerification.valid ? 'healthy' : 'error'}>
+              Audit {auditVerification.valid ? 'VALID' : 'BROKEN'} · {state.ryoku.compositor} · Learning {state.learning.activeVersionTag}
+            </span>
+          </div>
 
       {/* Live Status Toast / Banner */}
       {statusBanner && (
@@ -1445,7 +1468,7 @@ export function App() {
       {/* ================================================================= */}
       {/* PRIMARY WORKSPACE CONTENT                                         */}
       {/* ================================================================= */}
-      <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex-1">
+      <main className="j-pane" style={{ flex: 1, minWidth: 0 }}>
         {workspace === 'jarvis-panel' ? (
           <JarvisControlPanels
             state={state}
@@ -1529,6 +1552,9 @@ export function App() {
           />
         )}
       </main>
+
+        </div>
+      </div>
 
       {/* Footer with truthful repository provenance & audit head */}
       <footer className="border-t border-[#78ffe2]/15 bg-[#051214] py-3 px-4 sm:px-6 text-xs font-mono text-[#ecfdf8]/55">

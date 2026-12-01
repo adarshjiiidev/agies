@@ -1,0 +1,42 @@
+{
+  "name": "JARVIS Design Tokens",
+  "version": "2.4.1",
+  "source": "Derived from original Jarvis UI (apps/desktop/ui/showcase/onboarding/onboarding.css) and panel.css. Canonical source of visual identity for Jarvis desktop UI, AEGIS-integrated frontend, Quickshell overlay and Tauri desktop.",
+  "license": "See LICENSE.jarvis / THIRD_PARTY_NOTICES.jarvis.md",
+  "color": {
+    "bg": "#051214",
+    "panel": "#071a1c",
+    "elevated": "#0a2326",
+    "card": "#0c292c",
+    "ink": "#e8fffa",
+    "ink2": "#b4d8d1",
+    "ink3": "#8ab8b0",
+    "accent": "#78ffe2",
+    "accentHi": "#a8ffed",
+    "accentLo": "#5ce6c9",
+    "accentInk": "#032722",
+    "line": "#1d4a48",
+    "lineHi": "#2f7c74",
+    "lineHot": "#4fbfa9",
+    "danger": "#ffb4a8",
+    "warning": "#ffcf8b"
+  },
+  "font": {
+    "display": "\"Doto\", ui-monospace, monospace",
+    "mono": "\"Martian Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+    "body": "\"Martian Mono\", \"Readex Pro\", ui-monospace, monospace",
+    "displaySize": "22px",
+    "bodySize": "12px",
+    "smallSize": "11px",
+    "microSize": "10px"
+  },
+  "space": { "gut": "16px", "step": "10px", "group": "22px", "radius": "0px" },
+  "motion": { "ease": "cubic-bezier(.2,.8,.2,1)", "fast": "120ms", "open": "240ms", "shut": "150ms" },
+  "effects": {
+    "dotGrid": "radial-gradient(circle at 50% 50%, rgba(80,210,190,0.09) 0.9px, transparent 1.3px) 0 0 / 8px 8px",
+    "glow": "0 0 16px rgba(120,255,226,0.25)",
+    "glass": "rgba(7,26,28,0.78)",
+    "pixelNotch": "2px"
+  },
+  "states": ["active", "inactive", "hover", "focus", "disabled", "loading", "error", "success", "approval-required", "not-configured", "simulated", "manual-verification-required"]
+}

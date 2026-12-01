@@ -173,8 +173,18 @@ export function AegisEngineeringWorkspaces({
   } | null>(null);
 
   useEffect(() => {
-    fetch('/api/aegis/release/manifest')
-      .then((r) => r.json())
+    // The release-manifest endpoint is governed by the FastAPI authority.
+    // Without an explicitly established session we keep the honest null state
+    // instead of generating an unauthenticated request or a fake manifest.
+    const authenticated = Boolean(
+      (window as unknown as { __AEGIS_AUTHENTICATED__?: boolean }).__AEGIS_AUTHENTICATED__
+    );
+    if (!authenticated) {
+      setReleaseManifest(null);
+      return;
+    }
+    fetch('/api/aegis/release/manifest', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && d.ok) {
           setReleaseManifest(d);

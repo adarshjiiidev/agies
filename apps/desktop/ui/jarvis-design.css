@@ -1,0 +1,104 @@
+/* ============================================================================
+   JARVIS SHARED DESIGN SYSTEM — generated from jarvis-tokens.json.
+   Canonical visual language for: Jarvis desktop UI, AEGIS integrated frontend,
+   Tauri desktop and any Jarvis-styled compact surface. The Quickshell overlay
+   mirrors these tokens in apps/overlay/src/JarvisTheme.qml (native QML cannot
+   consume CSS; no QtWebEngine/WebView is installed on this host).
+   Original Jarvis sources/notices untouched. No external fonts/scripts.
+   ============================================================================ */
+:root {
+  --jarvis-bg: #051214;
+  --jarvis-panel: #071a1c;
+  --jarvis-elevated: #0a2326;
+  --jarvis-card: #0c292c;
+  --jarvis-ink: #e8fffa;
+  --jarvis-ink-2: #b4d8d1;
+  --jarvis-ink-3: #8ab8b0;
+  --jarvis-accent: #78ffe2;
+  --jarvis-accent-hi: #a8ffed;
+  --jarvis-accent-lo: #5ce6c9;
+  --jarvis-accent-ink: #032722;
+  --jarvis-line: #1d4a48;
+  --jarvis-line-hi: #2f7c74;
+  --jarvis-line-hot: #4fbfa9;
+  --jarvis-danger: #ffb4a8;
+  --jarvis-warning: #ffcf8b;
+  --jarvis-display: "Doto", ui-monospace, monospace;
+  --jarvis-mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --jarvis-body: "Martian Mono", "Readex Pro", ui-monospace, monospace;
+  --jarvis-gut: 16px;
+  --jarvis-step: 10px;
+  --jarvis-group: 22px;
+  --jarvis-ease: cubic-bezier(.2,.8,.2,1);
+  --jarvis-fast: 120ms;
+  --jarvis-open: 240ms;
+  --jarvis-shut: 150ms;
+  --jarvis-glow: 0 0 16px rgba(120,255,226,0.25);
+}
+
+/* Shared app shell: sidebar navigation + topbar + content (Jarvis control-panel layout). */
+.j-shell { min-height: 100vh; display: flex; flex-direction: column; background: var(--jarvis-bg); color: var(--jarvis-ink); font: 400 12px/1.55 var(--jarvis-mono); }
+.j-topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--jarvis-step); padding: 8px var(--jarvis-gut); background: var(--jarvis-panel); border-bottom: 2px solid var(--jarvis-line); flex-shrink: 0; position: sticky; top: 0; z-index: 30; }
+.j-brand { display: flex; align-items: center; gap: var(--jarvis-step); min-width: 0; }
+.j-brand-title { font: 900 22px/1.1 var(--jarvis-display); letter-spacing: 0.02em; color: var(--jarvis-ink); margin: 0; }
+.j-badge { font: 500 11px/1.25 var(--jarvis-mono); color: var(--jarvis-ink-3); border: 1px solid var(--jarvis-line); background: var(--jarvis-bg); padding: 2px 6px; white-space: nowrap; }
+.j-led { width: 7px; height: 7px; flex: none; background: var(--jarvis-accent); box-shadow: var(--jarvis-glow); }
+.j-led.danger { background: var(--jarvis-danger); box-shadow: none; }
+.j-led.dim { background: var(--jarvis-ink-3); box-shadow: none; }
+.j-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 168px minmax(0,1fr); }
+.j-side { border-right: 1px dashed var(--jarvis-line); padding: 12px 10px var(--jarvis-gut); overflow-y: auto; background: var(--jarvis-bg); }
+.j-nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.j-navi { appearance: none; border: 1px solid transparent; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 7px 8px; text-align: left; font: 500 var(--jarvis-mono); font-size: 12px; color: var(--jarvis-ink-2); background: transparent; transition: color var(--jarvis-fast) steps(2,end), background-color var(--jarvis-fast) steps(2,end); }
+.j-navi:hover { color: var(--jarvis-ink); background: rgba(120,255,226,0.05); }
+.j-navi[aria-current="page"] { color: var(--jarvis-accent); font-weight: 700; background: #0a2a28; border-color: var(--jarvis-accent); }
+.j-navi .j-dot { display: none; width: 6px; height: 6px; margin-left: auto; background: var(--jarvis-accent); }
+.j-navi.flag .j-dot { display: block; }
+.j-main { min-width: 0; padding: 4px var(--jarvis-gut) var(--jarvis-group); background: radial-gradient(circle at 50% 35%, #0f262a 0%, #070b0d 75%); }
+.j-pane { display: flex; flex-direction: column; gap: var(--jarvis-group); }
+.j-page-head { display: flex; align-items: center; justify-content: space-between; gap: var(--jarvis-step); padding: 8px 0; border-bottom: 1px dashed var(--jarvis-line); }
+.j-page-title { font: 900 18px/1.2 var(--jarvis-display); letter-spacing: 0.04em; color: var(--jarvis-ink); margin: 0; }
+.j-page-note { font-size: 11px; color: var(--jarvis-ink-3); }
+
+/* Shared pixel frame + card: stepped corners like the original Jarvis LED panels. */
+.j-frame, .j-card { --jbc: var(--jarvis-line); --jfill: var(--jarvis-panel); position: relative; background: var(--jbc); clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, 100% 2px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px), 0 4px, 2px 4px, 2px 2px, 4px 2px); padding: 1px; }
+.j-frame::before, .j-card::before { content: ""; position: absolute; inset: 1px; background: var(--jfill); z-index: -1; }
+.j-card:hover { --jbc: var(--jarvis-line-hi); }
+.j-card[data-state="active"] { --jbc: var(--jarvis-accent); --jfill: #0a2a28; }
+.j-card[data-state="error"], .j-card[data-state="approval-required"] { --jbc: var(--jarvis-danger); }
+.j-card[data-state="simulated"], .j-card[data-state="manual-verification-required"] { --jbc: var(--jarvis-warning); }
+.j-card[data-state="disabled"], .j-card[data-state="not-configured"] { --jbc: var(--jarvis-line); opacity: 0.65; }
+
+/* Buttons, inputs and status surfaces. */
+.j-btn { appearance: none; cursor: pointer; font: 600 11px/1.3 var(--jarvis-mono); letter-spacing: 0.03em; padding: 6px 10px; color: var(--jarvis-ink); background: var(--jarvis-elevated); border: 1px solid var(--jarvis-line); transition: color var(--jarvis-fast), border-color var(--jarvis-fast), background-color var(--jarvis-fast); }
+.j-btn:hover { border-color: var(--jarvis-line-hi); background: #123033; }
+.j-btn:focus-visible, .j-navi:focus-visible { outline: 2px solid var(--jarvis-accent); outline-offset: 2px; }
+.j-btn[aria-pressed="true"], .j-btn[data-active="true"] { color: var(--jarvis-accent-ink); background: var(--jarvis-accent); border-color: var(--jarvis-accent); }
+.j-btn:disabled, .j-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.j-btn.danger { color: var(--jarvis-danger); border-color: var(--jarvis-danger); background: #2a0d0d; }
+.j-input { font: 400 12px/1.4 var(--jarvis-mono); color: var(--jarvis-ink); background: var(--jarvis-bg); border: 1px solid var(--jarvis-line); padding: 7px 9px; min-height: 32px; }
+.j-input:focus { outline: none; border-color: var(--jarvis-accent); }
+.j-grid { display: grid; gap: var(--jarvis-step); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.j-row { display: flex; align-items: center; gap: var(--jarvis-step); flex-wrap: wrap; }
+.j-kicker { font: 700 11px/1.3 var(--jarvis-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--jarvis-accent); }
+.j-value { font-size: 12px; color: var(--jarvis-ink); }
+.j-muted { color: var(--jarvis-ink-3); font-size: 11px; }
+.j-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--jarvis-ink-2); }
+.j-status[data-state="healthy"] { color: var(--jarvis-accent); }
+.j-status[data-state="degraded"], .j-status[data-state="not-configured"] { color: var(--jarvis-warning); }
+.j-status[data-state="offline"], .j-status[data-state="error"] { color: var(--jarvis-danger); }
+.j-status[data-state="simulated"], .j-status[data-state="manual-verification-required"] { color: var(--jarvis-warning); }
+
+/* The Jarvis orb shell (avatar canvas keeps its own drawing; frame + LED pad are shared). */
+.j-orb-shell { position: relative; display: grid; place-items: center; width: 112px; height: 84px; flex: none; background: radial-gradient(closest-side, rgba(120,255,226,0.10), transparent) 50% 92% / 70% 22% no-repeat; }
+.j-orb-shell::after { content: ""; position: absolute; bottom: 4px; width: 64px; height: 2px; background: linear-gradient(90deg, transparent, var(--jarvis-line-hot), transparent); }
+.j-ask { display: flex; align-items: center; gap: 8px; padding: 6px; background: var(--jarvis-panel); border: 1px solid var(--jarvis-line-hi); }
+.j-ask .j-input { flex: 1; border: 0; background: transparent; }
+
+/* CRT-like dissolve for rows/messages, matching Jarvis panel.js. */
+.j-dissolve { animation: j-dissolve-in 200ms step-end both; }
+@keyframes j-dissolve-in { 0% { opacity: 0; } 25% { opacity: 1; -webkit-mask: conic-gradient(#000 0 25%, transparent 0) 0 0 / 2px 2px; } 50% { opacity: 1; -webkit-mask: conic-gradient(#000 0 25%, transparent 0 50%, #000 0 75%, transparent 0) 0 0 / 2px 2px; } 100% { opacity: 1; -webkit-mask: none; } }
+@media (prefers-reduced-motion: reduce) { .j-dissolve { animation: none; } }
+
+/* Responsive: medium desktop narrows the sidebar; compact floating layout stacks. */
+@media (max-width: 900px) { .j-body { grid-template-columns: 132px minmax(0,1fr); } .j-badge { display: none; } }
+@media (max-width: 640px) { .j-body { grid-template-columns: 1fr; } .j-side { border-right: 0; border-bottom: 1px dashed var(--jarvis-line); padding: 8px; } .j-nav { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; } .j-navi { width: auto; } .j-topbar { flex-wrap: wrap; } .j-grid { grid-template-columns: 1fr; } }

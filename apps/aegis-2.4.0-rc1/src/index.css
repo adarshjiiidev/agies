@@ -1,23 +1,26 @@
+/* JARVIS shared design tokens — canonical source: apps/desktop/ui/jarvis-tokens.json */
+@import "../../desktop/ui/jarvis-design.css";
+
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
   font-family: 'Doto';
-  src: url('/showcase/onboarding/doto.woff2') format('woff2');
+  src: url('/showcase/onboarding/fonts/doto.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 
 @font-face {
   font-family: 'Martian Mono';
-  src: url('/showcase/onboarding/martian-mono.woff2') format('woff2');
+  src: url('/showcase/onboarding/fonts/martian-mono.woff2') format('woff2');
   font-weight: 100 800;
   font-display: swap;
 }
 
 @font-face {
   font-family: 'Readex Pro';
-  src: url('/showcase/onboarding/readex-pro-arabic.woff2') format('woff2');
+  src: url('/showcase/onboarding/fonts/readex-pro-arabic.woff2') format('woff2');
   font-weight: 200 700;
   font-display: swap;
 }
@@ -37,9 +40,13 @@
 }
 
 body {
-  background-color: var(--bg-deep);
-  color: var(--text-primary);
-  font-family: 'Plus Jakarta Sans', 'Readex Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--jarvis-bg, var(--bg-deep));
+  background-image: radial-gradient(circle at 50% 50%, rgba(80, 210, 190, 0.09) 0.9px, transparent 1.3px);
+  background-size: 8px 8px;
+  color: var(--jarvis-ink, var(--text-primary));
+  font-family: var(--jarvis-body, 'Martian Mono', ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.55;
   overflow-x: hidden;
 }
 
@@ -85,3 +92,12 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(120, 255, 226, 0.42);
 }
+
+/* ---- AEGIS↔Jarvis convergence: normalize radii/typography across inherited components ---- */
+[class*="rounded-"], button, input, textarea, select { border-radius: 0 !important; }
+button, input, textarea, select { font-family: var(--jarvis-mono) !important; font-size: 12px !important; }
+h1, h2, h3, .font-doto, [class*="font-doto"] { font-family: var(--jarvis-display) !important; letter-spacing: 0.04em; }
+button, [role="button"] { transition: border-color var(--jarvis-fast) steps(2,end), background-color var(--jarvis-fast) steps(2,end), color var(--jarvis-fast) steps(2,end); }
+button:hover, [role="button"]:hover { border-color: var(--jarvis-line-hi) !important; }
+button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--jarvis-accent); outline-offset: 2px; }
+.j-main { background-image: radial-gradient(circle at 50% 50%, rgba(80,210,190,0.09) 0.9px, transparent 1.3px); background-size: 8px 8px; }

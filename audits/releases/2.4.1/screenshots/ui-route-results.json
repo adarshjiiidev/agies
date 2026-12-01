@@ -1,0 +1,146 @@
+{
+  "results": [
+    {
+      "id": "jarvis-panel",
+      "clicked": true,
+      "title": "Command Centre (Jarvis 11 Pages)",
+      "active": "page",
+      "initializing": false,
+      "textLen": 1033,
+      "sample": "JARVIS CONTROL PANEL\n11 Pages\nHome\nOverview\nMemory\nOverview\nAbilities\nCapabilities\nModel\nI",
+      "pass": true
+    },
+    {
+      "id": "omniswarm",
+      "clicked": true,
+      "title": "Agent Workforce (120)",
+      "active": "page",
+      "initializing": false,
+      "textLen": 2083,
+      "sample": "AEGIS L6 OMNISWARM · 120-AGENT WORKFORCE\n10 DEPARTMENTS · 8 MEMORY SCOPES\nSCHEDULER: BALAN",
+      "pass": true
+    },
+    {
+      "id": "learning",
+      "clicked": true,
+      "title": "Knowledge & Learning",
+      "active": "page",
+      "initializing": false,
+      "textLen": 2880,
+      "sample": "Governed Continuous Learning Center & Incremental Code Indexer\n\nStructured 7-category lear",
+      "pass": true
+    },
+    {
+      "id": "robotics-lab",
+      "clicked": true,
+      "title": "Robotics Lab (20 Stages & Sim)",
+      "active": "page",
+      "initializing": false,
+      "textLen": 6360,
+      "sample": "Section 8 · Simulation-First Engineering Discipline · Low-Voltage Default\nRobotics Enginee",
+      "pass": true
+    },
+    {
+      "id": "software-forge",
+      "clicked": true,
+      "title": "Software Forge",
+      "active": "page",
+      "initializing": false,
+      "textLen": 1846,
+      "sample": "Section 6 · 5-Stage Isolated Engineering Pipeline · Bounded File Scopes\nSoftware Forge — P",
+      "pass": true
+    },
+    {
+      "id": "ai-inference-lab",
+      "clicked": true,
+      "title": "AI Inference Lab",
+      "active": "page",
+      "initializing": false,
+      "textLen": 2826,
+      "sample": "Sections 7, 17 & 24 · Free-First & Local-First GGUF Catalogue · Zero Automatic Model Downl",
+      "pass": true
+    },
+    {
+      "id": "world-observatory",
+      "clicked": true,
+      "title": "World Observatory & Markets",
+      "active": "page",
+      "initializing": false,
+      "textLen": 2530,
+      "sample": "Sections 9, 10 & 18 · Provenance-Tracked Public Feeds · Multi-Source Uncertainty · No Fake",
+      "pass": true
+    },
+    {
+      "id": "mirofish",
+      "clicked": true,
+      "title": "MiroFish & OASIS Sim",
+      "active": "page",
+      "initializing": false,
+      "textLen": 7906,
+      "sample": "MIROFISH 5-STAGE SWARM ENGINE (666GHJ/MIROFISH@7657031)\nOASIS SOCIAL RUNTIME (CAMEL-OASIS ",
+      "pass": true
+    },
+    {
+      "id": "command",
+      "clicked": true,
+      "title": "L3 Router & Chat",
+      "active": "page",
+      "initializing": false,
+      "textLen": 1544,
+      "sample": "AEGIS L3 Command & Privacy-Aware Model Router\n\nP0 prompts remain strictly on local Ollama/",
+      "pass": true
+    },
+    {
+      "id": "missions",
+      "clicked": true,
+      "title": "L6 Four-C Sandbox",
+      "active": "page",
+      "initializing": false,
+      "textLen": 1908,
+      "sample": "AEGIS L6 Four-C Planner (Clarify · Constrain · Compile · Certify)\n\nEvery mutating step gen",
+      "pass": true
+    },
+    {
+      "id": "pentagi",
+      "clicked": true,
+      "title": "PentAGI Security Lab",
+      "active": "page",
+      "initializing": false,
+      "textLen": 1397,
+      "sample": "PentAGI Security Lab · Isolated Adapter\n\nEnforces `DOCKER_INSIDE=false` (blocks `P-CRIT-01",
+      "pass": true
+    },
+    {
+      "id": "ryoku",
+      "clicked": true,
+      "title": "Ryoku & Quickshell",
+      "active": "page",
+      "initializing": false,
+      "textLen": 2256,
+      "sample": "RYOKU QUICKSHELL BAR SIMULATOR (integrations/ryoku/ryoku-plugins/aegis/content/Widget.qml)",
+      "pass": true
+    },
+    {
+      "id": "governance",
+      "clicked": true,
+      "title": "L5 Approvals & Audit",
+      "active": "page",
+      "initializing": false,
+      "textLen": 2267,
+      "sample": "L5 Single-Use Expiring Approval Leases (2)\napr-initial-1 · fs.write · Risk: HIGH\nPENDING\nT",
+      "pass": true
+    },
+    {
+      "id": "customization-os",
+      "clicked": true,
+      "title": "Desktop, Linux & Customization",
+      "active": "page",
+      "initializing": false,
+      "textLen": 2756,
+      "sample": "Sections 11, 12, 14, 15, 22 & 23 · Keyboard-Triggered Screen Explanation · Two-Target Acce",
+      "pass": true
+    }
+  ],
+  "consoleErrors": [],
+  "generatedAt": "2026-12-01T10:40:09.289Z"
+}
