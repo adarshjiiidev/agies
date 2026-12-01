@@ -1,0 +1,229 @@
+npm notice run test
+npm notice run node test/run.mjs
+reply stream tests: all passed
+[store] 29991231-235959-zzzzzz.json was unreadable; kept it as 29991231-235959-zzzzzz.json.corrupt-1796122229943
+[store] memory.json was unreadable; kept it as memory.json.corrupt-1796122229963
+[store] pruning 11 old session(s), keeping 60
+store tests: all passed
+snap image tests: passed
+facts + timer tests: passed
+fact relevance tests: passed
+cache stability tests: passed
+flush on exit tests: passed
+reminder kinds tests: passed
+list tests: passed
+fold tests: passed
+[store] memory.json is version 2, newer than this app; not saving memory this run
+downgrade guard: passed
+repeat parsing tests: passed
+repeat next-time tests: passed
+repeat series tests: passed
+[brain] claude-sonnet-5-5 failed (not on this plan); retrying on claude-opus-5-5
+brain tests: passed
+skill pass tests: passed
+screenshot coordinate tests: passed
+stale control id tests: passed
+freshness tests: passed
+screenshot shape tests: passed
+snap tests: passed
+0–1000 grid tests: passed
+safety tests: passed
+windows safety tests: passed
+linux safety tests: passed
+risky click tests: passed
+log redaction tests: passed
+multilingual risky click tests: passed
+redirect tests: all passed
+cd and mkdir tests: all passed
+redirect into new file tests: all passed
+sed print tests: all passed
+file loop tests: all passed
+draw action tests: all passed
+safety loophole tests: passed
+risky kind tests: passed
+checkFetch tests: passed
+checkSkill tests: passed
+MCP safety tests: passed
+safety (skills folder) tests: passed
+safety (data folder) tests: passed
+safety (read-only folder) tests: passed
+safety (read-only tree) tests: passed
+voice model download tests: passed
+agent stream ok
+claudecode ok
+providers ok
+tool schema ok
+typed address ok
+linux app tests: passed
+launch tests: passed
+run_command shell tests: passed
+install_skill asks tests: passed
+hands tests: skipped (macOS and Windows only)
+tool performance tests: passed
+pen mark tests: passed
+draw schema tests: passed
+shape radius tests: passed
+draw target tests: passed
+draw window frame tests: passed
+draw parts tests: passed
+smiles tests: passed
+photo and favicon tests: passed
+timeline schema tests: passed
+flow tests: passed
+table, bars and label tests: passed
+map tests: passed
+math tests: passed
+geometry and quiz tests: passed
+worked-out card tests: passed
+world outline tests: passed
+draw tidy tests: passed
+markdown tests: passed
+caret tests passed
+tag place tests: passed
+intro tests: passed
+tour tests: passed
+showcase tests: passed
+speech text tests: passed
+speech early and cap tests: passed
+cue feeling tests: passed
+fish voice tests: passed
+fish rebind tests: passed
+gemini tests passed
+voicestudio tests: passed
+windows tray tests: passed
+speaker tests: passed
+speech pacing tests: passed
+speaker beat variety: passed
+bundled beats: passed
+speaker provider tests: passed
+speaker probe tests: passed
+speaker prewarm tests: passed
+speaker keep-warm tests: passed
+speaker localOpts tests: passed
+speaker feeling tests: passed
+secrets tests: passed
+looks tests: passed
+activity tests: passed
+prompt tests: passed
+prompt (install_skill) tests: passed
+prompt (capabilities) tests: passed
+prompt (speed) tests: passed
+prompt (live handoff) tests: passed
+prompt (own code) tests: passed
+prompt: fill-in ok
+prompt rules for sends and skills ok
+platform tests: passed
+hitrects tests: passed
+askbar tests: passed
+askbar click-away tests: passed
+diagnostics tests: passed
+errors tests: passed
+local: ok
+about tests: passed
+about (jobs, skills, connections) tests: passed
+agents tests: passed
+agentrun tests: passed
+agenthome tests: passed
+whatsnew tests: passed
+arabic tests: passed
+area ask tests: passed
+askqueue: ok
+brainname: "<First> OS" default name ok
+brainsetup-panel: Create a New One starts at ~/Desktop/<First> OS ok
+brainsetup-sidecar: default second brain on the Desktop ok
+morning briefing tests: passed
+card image tests: passed
+card size tests: passed
+catalogs ok
+codex run tests: passed
+cp11-12-guide: CP-11 onboarding flow and CP-12 pasted keys ok
+cp11-12-sidecar: CP-11 onboarding flow and CP-12 pasted keys ok
+CP-13 provider tests: passed
+CP-14 mcp connect/list/use ok
+CP-14 mcp failure paths ok
+CP-14 browser open ok
+CP-14 voice config ok
+CP-14 computer control: skipped (macOS and Windows only)
+cp14 connections ok
+[datadir] moved data to /tmp/jarvis-datadir-test-arV0cY/env/Jarvis/Data
+datadir tests: passed
+deep explain tests: passed
+desktopdir: the real Desktop on Windows, Linux and macOS ok
+dot spelling tests: passed
+  ok  CP-2 knowledge base: list, read, search and write notes; _raw read-only; secrets off limits
+  ok  CP-3 tool round trip: show_list and remember_commitment run and answer the model
+e2e-classic: screen steps skipped (macOS and Windows only)
+  ok  CP-6 open URL/tab: links and bare addresses open, unsafe targets blocked, typed address goes straight
+  ok  CP-9 draw: a flow diagram reaches the overlay; a broken one is refused
+  ok  CP-4 web: web_fetch blocks local addresses and reads a public page; web_search returns results
+  ok  CP-8 subagents: researcher report reaches the chat; operator runs screen tools loop-guarded; one operator at a time
+  ok  CP-5/CP-6 allowActions off: act_in_app and write refused with the Allow message; take_screenshot and read_window still work
+e2e-classic tests: passed (7 critical paths)
+ok - CP-1 Live call opens, answers in text and voice, Esc hangs up
+ok - CP-3 every core tool is declared to Live and a plain tool round-trips
+ok - CP-2 second brain: read, list, search and write notes; _raw and secrets stay off limits
+ok - CP-4 web_search answers the call; web_fetch blocks this computer and the local network
+ok - CP-6 open: other schemes are blocked before anything runs
+ok - CP-9 draw in Live: the flow is held until her voice, then reaches the overlay
+e2e live: hands paths (CP-5, CP-6 act_in_app, CP-7, CP-11) skipped (macOS and Windows only)
+ok - CP-8 send_agent from Live: a researcher finishes and its answer reaches the call through the news desk
+ok - CP-10 Live gets the look and the mic; switching to Classic hangs up and back to Live opens a new call
+e2e live tests passed
+effort tests: passed
+effort hint tests: passed
+focus tests: passed
+hands helper: source checked (no Swift toolchain)
+highlight tests: passed
+host click-through tests: passed
+host hide-stops-voice tests: passed
+host live tests: passed
+jobs ok
+limits tests: passed
+list card tests: passed
+lite tests: passed
+live ok
+livebrain: ok
+livecall tests passed
+live cut-in tests passed
+live draw tests passed
+livememory ok
+liveversion ok
+loop guard tests: passed
+mcp ok
+mcp tools ok
+mind map tests: passed
+notch tests: passed
+panel pages tests: passed
+quote tests: passed
+rebrand ok
+ok CP-1 Live call opens, answers a text turn with text and voice, and hangs up cleanly (tap)
+ok CP-1 Live call hangs up cleanly on Esc and on a second toggle
+ok CP-3 Live tool call round trip: the real execute runs and its answer goes back under the matching id
+ok CP-5 Live see the screen: a screenshot's image goes into the call as video, its text as the answer
+ok CP-8 Live news desk: a finished agent's answer goes into the open call as a note
+ok CP-9 Live draw: the overlay is held until her voice after the answer, then drawn voiced
+ok CP-10 Live mode switch, crop and mic: voiceMode flips, a look opens the call and lands once listening, mic PCM reaches the session
+regress-live: ok
+regress-trim: ok
+regress-unit: hands paths skipped (macOS and Windows only)
+regress-unit tests: passed
+route tests: passed
+rtl tests: passed
+secondbrain ok
+settings examples tests: passed
+skills ok
+skills install tests: passed
+skills folder tests: passed
+skipallow: ok
+workdir tests: passed
+snooze tests: passed
+subagents tests: passed
+[store] memory.json was unreadable; kept it as memory.json.corrupt-1796122386541
+[store] memory.json was unreadable; kept it as memory.json.corrupt-1796122386545
+[store] memory.json is version 2, newer than this app; not saving memory this run
+sync tests: passed
+thoughtleak: reasoning summaries sent as text are dropped ok
+voice mode tests: passed
+voiceout tests: passed
+wake name tests: passed
+winopen tests: skipped (Windows only)

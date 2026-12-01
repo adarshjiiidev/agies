@@ -383,6 +383,48 @@ app.state._aegis_started_at = _time_mod.time()
 
 
 # ---------------------------------------------------------------------------
+# Upstream Jarvis (af7465f) governed adaptation. No sidecar, no second authority.
+# ---------------------------------------------------------------------------
+import jarvis_governance as jg  # noqa: E402
+
+
+@router.get("/jarvis/context")
+def jarvis_context(request: Request, principal: str = Depends(require_principal)):
+    """Real, redacted <aegis-state> context (no private content, no cloud call)."""
+    return jg.build_context(request.app.state.db, providers=request.app.state.providers,
+                            policy=request.app.state.policy, tasks=request.app.state.tasks)
+
+
+@router.get("/jarvis/tools")
+def jarvis_tools(request: Request, principal: str = Depends(require_principal)):
+    """Governed tool catalog from real FastAPI OpenAPI + SafeFS roots; discovery only."""
+    return jg.describe_tools(request.app)
+
+
+@router.post("/jarvis/safety")
+async def jarvis_safety(request: Request, principal: str = Depends(require_principal)):
+    """Classify an intended action as safe/ask/block. Does NOT execute it."""
+    body = await request.json()
+    kind = str(body.get("kind", ""))
+    if kind == "path":
+        out = jg.classify_path(str(body.get("path", "")), roots=[r for r in body.get("roots", [])],
+                               read_only=body.get("readOnly", []), write=bool(body.get("write", False)))
+    elif kind == "command":
+        out = jg.classify_command(str(body.get("command", "")), roots=[r for r in body.get("roots", [])])
+    elif kind == "url":
+        out = jg.classify_url(str(body.get("url", "")))
+    elif kind == "mcp":
+        out = jg.classify_mcp_server(body.get("spec", {}))
+    elif kind == "tool":
+        out = jg.classify_tool(str(body.get("name", "")), body.get("annotations", {}))
+    else:
+        return {"ok": False, "error": "unknown classification kind", "no_execution": True}
+    # audit metadata only; no path/command/URL contents logged
+    request.app.state.audit.record(principal, "jarvis.safety_classify", kind,
+                                   {"level": out.get("level"), "no_execution": True})
+    return {"ok": True, **out, "no_execution": True, "singleAuthority": True}
+
+# ---------------------------------------------------------------------------
 # AEGIS 2.4.1 cloud-only AI gateway (provider-neutral; ZERO local models).
 # Single FastAPI authority. No local inference; no model download; no local
 # fallback; provider default disabled; no key accepted active; Gemini disabled
@@ -464,7 +506,9 @@ def _move_catchall_last(r):
     rest = [x for x in r.routes if getattr(x, "path", "") != "/{path:path}"]
     r.routes[:] = rest + pat
 _move_catchall_last(router)
-# cloud routes added to `router`; existing `/{path}` catchall moved last
+# upstream-Jarvis + cloud routes added to `router`; existing `/{path}` catchall moved last
+
+_move_catchall_last(router)
 
 # Register adapter routes BEFORE the root static mount so /api/aegis/* is not shadowed.
 _before = len(app.router.routes)
