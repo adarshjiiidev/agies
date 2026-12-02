@@ -1280,16 +1280,30 @@ export function App() {
         setScreenNote(`Clear failed: ${String(e)}`);
       }
     };
+    const hideCompanion = () => {
+      void tauriInvoke('hide_surface', { label: 'compact' }).catch(() => {});
+    };
+    const openExpanded = () => {
+      void tauriInvoke('open_surface', { surface: 'main' }).catch(() => { window.location.href = '/'; });
+    };
 
     return (
-      <div className="j-shell" data-surface="compact" style={{ minHeight: '100vh' }}>
+      <div
+        className="j-shell"
+        data-surface="compact"
+        style={{ minHeight: '100vh' }}
+        onKeyDown={(e) => { if (e.key === 'Escape') hideCompanion(); }}
+      >
         <div className="j-topbar" style={{ padding: '6px 10px' }}>
           <div className="j-brand">
             <span className="j-led" aria-hidden="true" />
             <h1 className="j-brand-title" style={{ fontSize: 16 }}>JARVIS</h1>
-            <span className="j-badge">ON-SCREEN</span>
+            <span className="j-badge">ALT+SPACE</span>
           </div>
-          <span className="j-status" data-state="not-configured">vision: provider_not_configured</span>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <span className="j-status" data-state="not-configured">vision: provider_not_configured</span>
+            <button className="j-btn" onClick={hideCompanion} title="Hide companion (Alt+Space / Esc)">Hide</button>
+          </div>
         </div>
         <div style={{ padding: 12, display: 'grid', gap: 8 }}>
           <div className="j-card" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: 8 }}>
@@ -1314,7 +1328,7 @@ export function App() {
             <button className="j-btn" onClick={() => void runFind()} disabled={!screenQuery.trim()}>Find</button>
             <button className="j-btn" onClick={() => void runErrors()}>Errors</button>
             <button className="j-btn" onClick={() => void runClear()}>Clear ({screenHighlights.length})</button>
-            <a className="j-btn" href="/">Full workspace</a>
+            <button className="j-btn" onClick={openExpanded}>Expand</button>
           </div>
           {screenHighlights.length > 0 && (
             <div className="j-card" style={{ padding: 6, maxHeight: 90, overflowY: 'auto' }}>

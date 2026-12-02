@@ -11,7 +11,9 @@ use native::{Capability, DesktopState, SystemState};
 use serde_json::{json, Value};
 use sidecar::SidecarState;
 use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::io::{BufRead, BufReader, Read, Write};
+#[cfg(unix)]
+use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::time::Duration;
 use tauri::menu::{MenuBuilder, MenuItem};
@@ -349,10 +351,10 @@ fn os_screen_capture(consent: bool, monitor: String) -> Result<String, String> {
 }
 
 fn show_surface(app: &AppHandle, surface: &str) -> Result<String, String> {
-    let (label, title, w, h, query) = match surface {
-        "main" => ("main", "AEGIS Jarvis — Command Centre", 1440.0, 900.0, ""),
-        "compact" => ("compact", "AEGIS Jarvis — Companion", 380.0, 260.0, "?surface=compact"),
-        "expanded" => ("expanded", "AEGIS Jarvis — Workspaces", 1100.0, 760.0, "?surface=expanded"),
+    let (label, title, w, h, query, on_top) = match surface {
+        "main" => ("main", "AEGIS Jarvis — Command Centre", 1440.0, 900.0, "", false),
+        "compact" => ("compact", "AEGIS Jarvis — Companion", 460.0, 420.0, "?surface=compact", true),
+        "expanded" => ("expanded", "AEGIS Jarvis — Workspaces", 1100.0, 760.0, "?surface=expanded", false),
         other => return Err(format!("unknown surface '{other}'")),
     };
     if let Some(win) = app.get_webview_window(label) {
@@ -360,11 +362,134 @@ fn show_surface(app: &AppHandle, surface: &str) -> Result<String, String> {
         win.set_focus().map_err(|e| e.to_string())?;
     } else {
         WebviewWindowBuilder::new(app, label, WebviewUrl::App(query.into()))
-            .title(title).inner_size(w, h).min_inner_size(320.0, 220.0)
+            .title(title).inner_size(w, h).min_inner_size(340.0, 260.0)
+            .always_on_top(on_top)
             .resizable(true).center().build().map_err(|e| e.to_string())?;
     }
     audit_native("native.window.show", json!({"surface":surface}));
     Ok(format!("shown:{surface}"))
+}
+
+fn toggle_compact(app: &AppHandle) -> Result<String, String> {
+    if let Some(w) = app.get_webview_window("compact") {
+        if w.is_visible().unwrap_or(false) {
+            w.hide().map_err(|e| e.to_string())?;
+            audit_native("native.window.hide", json!({"surface":"compact"}));
+            return Ok("hidden:compact".into());
+        }
+    }
+    show_surface(app, "compact")
+}
+
+pub fn ctl_socket_path() -> PathBuf {
+    let base = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/tmp"));
+    base.join("aegis-companion.sock")
+}
+
+pub fn is_valid_ctl_command(cmd: &str) -> bool {
+    matches!(cmd, "toggle" | "show" | "hide" | "show-main" | "status")
+}
+
+#[cfg(unix)]
+fn run_ctl_client(cmd: &str) -> i32 {
+    if !is_valid_ctl_command(cmd) {
+        eprintln!("{{\"ok\":false,\"error\":\"invalid ctl command\"}}");
+        return 2;
+    }
+    let sock = ctl_socket_path();
+    let mut stream = match UnixStream::connect(&sock) {
+        Ok(s) => s,
+        Err(_) if matches!(cmd, "toggle" | "show" | "show-main") => {
+            let _ = std::process::Command::new("systemctl")
+                .args(["--user", "start", "aegis-native-companion.service"])
+                .status();
+            let mut connected = None;
+            for _ in 0..50 {
+                std::thread::sleep(Duration::from_millis(100));
+                if let Ok(s) = UnixStream::connect(&sock) {
+                    connected = Some(s);
+                    break;
+                }
+            }
+            match connected {
+                Some(s) => s,
+                None => {
+                    eprintln!("{{\"ok\":false,\"error\":\"companion_socket_unavailable\"}}");
+                    return 1;
+                }
+            }
+        }
+        Err(e) => {
+            eprintln!("{{\"ok\":false,\"error\":\"{}\"}}", e);
+            return 1;
+        }
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
+    if writeln!(stream, "{cmd}").is_err() || stream.flush().is_err() {
+        eprintln!("{{\"ok\":false,\"error\":\"ctl_write_failed\"}}");
+        return 1;
+    }
+    let mut resp = String::new();
+    let mut reader = BufReader::new(stream.take(1024));
+    let _ = reader.read_line(&mut resp);
+    println!("{}", resp.trim());
+    0
+}
+
+#[cfg(unix)]
+fn start_ctl_listener(app: AppHandle) {
+    let sock = ctl_socket_path();
+    let _ = fs::remove_file(&sock);
+    let Ok(listener) = UnixListener::bind(&sock) else { return };
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&sock, fs::Permissions::from_mode(0o600));
+    }
+    std::thread::spawn(move || {
+        for incoming in listener.incoming() {
+            let Ok(mut stream) = incoming else { break };
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+            let mut line = String::new();
+            let mut reader = BufReader::new(stream.try_clone().unwrap_or_else(|_| panic!("clone")).take(256));
+            if reader.read_line(&mut line).is_err() { continue; }
+            let cmd = line.trim().to_string();
+            if !is_valid_ctl_command(&cmd) {
+                let _ = writeln!(stream, "{{\"ok\":false,\"error\":\"invalid_command\"}}");
+                continue;
+            }
+            let (tx, rx) = std::sync::mpsc::channel();
+            let app2 = app.clone();
+            let cmd2 = cmd.clone();
+            let _ = app.run_on_main_thread(move || {
+                let res = match cmd2.as_str() {
+                    "toggle" => toggle_compact(&app2).map(|s| json!({"ok":true,"action":s})),
+                    "show" => show_surface(&app2, "compact").map(|s| json!({"ok":true,"action":s})),
+                    "hide" => {
+                        if let Some(w) = app2.get_webview_window("compact") {
+                            let _ = w.hide();
+                        }
+                        Ok(json!({"ok":true,"action":"hidden:compact"}))
+                    }
+                    "show-main" => show_surface(&app2, "main").map(|s| json!({"ok":true,"action":s})),
+                    "status" => {
+                        let cv = app2.get_webview_window("compact").and_then(|w| w.is_visible().ok()).unwrap_or(false);
+                        let mv = app2.get_webview_window("main").and_then(|w| w.is_visible().ok()).unwrap_or(false);
+                        Ok(json!({"ok":true,"pid":std::process::id(),"compact_visible":cv,"main_visible":mv}))
+                    }
+                    _ => Err("invalid".into()),
+                };
+                let _ = tx.send(res);
+            });
+            match rx.recv_timeout(Duration::from_secs(2)) {
+                Ok(Ok(v)) => { let _ = writeln!(stream, "{}", v); }
+                Ok(Err(e)) => { let _ = writeln!(stream, "{}", json!({"ok":false,"error":e})); }
+                Err(_) => { let _ = writeln!(stream, "{{\"ok\":false,\"error\":\"timeout\"}}"); }
+            }
+        }
+    });
 }
 
 #[tauri::command]
@@ -384,12 +509,13 @@ fn toggle_main(app: &AppHandle) {
 }
 
 fn build_tray(app: &AppHandle) -> Result<(), String> {
-    let show = MenuItem::with_id(app, "show", "Show AEGIS", true, None::<&str>).map_err(|e| e.to_string())?;
-    let compact = MenuItem::with_id(app, "compact", "Compact companion", true, None::<&str>).map_err(|e| e.to_string())?;
-    let expanded = MenuItem::with_id(app, "expanded", "Expanded workspaces", true, None::<&str>).map_err(|e| e.to_string())?;
-    let restart = MenuItem::with_id(app, "restart", "Restart sidecar", true, None::<&str>).map_err(|e| e.to_string())?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>).map_err(|e| e.to_string())?;
-    let menu = MenuBuilder::new(app).item(&show).item(&compact).item(&expanded).item(&restart).item(&quit).build().map_err(|e| e.to_string())?;
+    let show = MenuItem::with_id(app, "show", "Open AEGIS Workspace", true, None::<&str>).map_err(|e| e.to_string())?;
+    let compact = MenuItem::with_id(app, "compact", "Toggle Companion (Alt+Space)", true, None::<&str>).map_err(|e| e.to_string())?;
+    let clear_hl = MenuItem::with_id(app, "clear_highlights", "Clear Screen Highlights", true, None::<&str>).map_err(|e| e.to_string())?;
+    let expanded = MenuItem::with_id(app, "expanded", "Expanded Workspaces", true, None::<&str>).map_err(|e| e.to_string())?;
+    let restart = MenuItem::with_id(app, "restart", "Restart Sidecar", true, None::<&str>).map_err(|e| e.to_string())?;
+    let quit = MenuItem::with_id(app, "quit", "Quit AEGIS", true, None::<&str>).map_err(|e| e.to_string())?;
+    let menu = MenuBuilder::new(app).item(&compact).item(&show).item(&clear_hl).item(&expanded).item(&restart).item(&quit).build().map_err(|e| e.to_string())?;
     let icon_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("icons").join("icon.png");
     let bytes = fs::read(icon_path).map_err(|e| e.to_string())?;
     let icon = tauri::image::Image::from_bytes(&bytes).map_err(|e| e.to_string())?;
@@ -405,7 +531,8 @@ fn build_tray(app: &AppHandle) -> Result<(), String> {
     app.on_menu_event(move |app, event| {
         match event.id().as_ref() {
             "show" => { let _ = show_surface(app, "main"); }
-            "compact" => { let _ = show_surface(app, "compact"); }
+            "compact" => { let _ = toggle_compact(app); }
+            "clear_highlights" => { let _ = screen_highlight_clear(app.clone()); }
             "expanded" => { let _ = show_surface(app, "expanded"); }
             "restart" => { let _ = sidecar_restart(app.clone()); }
             "quit" => { sidecar::stop_sidecar(app); app.exit(0); }
@@ -423,6 +550,11 @@ fn quit_app(app: AppHandle) {
 }
 
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() >= 3 && args[1] == "--ctl" {
+        #[cfg(unix)]
+        std::process::exit(run_ctl_client(&args[2]));
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
@@ -447,6 +579,8 @@ fn main() {
         ])
         .setup(|app| {
             let handle = app.handle().clone();
+            #[cfg(unix)]
+            start_ctl_listener(handle.clone());
             if let Err(e) = sidecar::spawn_sidecar(&handle) {
                 let _ = handle.emit("sidecar-event", json!({"event":"spawn_error","detail":e}));
             }
@@ -466,7 +600,7 @@ fn main() {
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" {
+                if matches!(window.label(), "main" | "compact") {
                     let _ = window.hide();
                     api.prevent_close();
                 }
@@ -480,6 +614,8 @@ fn main() {
                 audio::stop_playback(&st);
                 let _ = audio::stop_capture(&st, true);
                 sidecar::stop_sidecar(app);
+                #[cfg(unix)]
+                let _ = fs::remove_file(ctl_socket_path());
                 audit_native("native.shutdown", json!({}));
             }
         });
@@ -511,5 +647,14 @@ mod tests {
     #[test]
     fn request_timeout_is_bounded() {
         assert_eq!(Duration::from_secs(30), sidecar::REQUEST_TIMEOUT);
+    }
+
+    #[test]
+    fn ctl_command_allowlist() {
+        assert!(is_valid_ctl_command("toggle"));
+        assert!(is_valid_ctl_command("show"));
+        assert!(is_valid_ctl_command("hide"));
+        assert!(is_valid_ctl_command("status"));
+        assert!(!is_valid_ctl_command("rm -rf /"));
     }
 }
