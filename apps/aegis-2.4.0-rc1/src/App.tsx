@@ -1230,12 +1230,19 @@ export function App() {
     { id: 'governance', label: 'L5 Approvals & Audit', badge: pendingApprovals },
   ];
 
-  // Native companion surfaces: compact window rendered as a small Jarvis orb,
-  // with real Tauri screen_capture_and_ocr / screen_find / screen_highlight_clear
-  // when running inside the native host, and honest provider_not_configured state.
-  const [screenQuery, setScreenQuery] = useState('');
-  const [screenNote, setScreenNote] = useState('Portal capture + Tesseract OCR ready; semantic vision: provider_not_configured');
-  const [screenHighlights, setScreenHighlights] = useState<Array<{ target_id: string; label: string; evidence: string; region_type: string }>>([]);
+  // Native companion surfaces: compact window rendered as a conversational Jarvis popup
+  // with central orb, real PipeWire RMS level, unified conversation engine, screen-aware
+  // follow-ups, and honest provider_not_configured / speech_provider_not_configured states.
+  const [popupInput, setPopupInput] = useState('');
+  const [popupState, setPopupState] = useState<'IDLE' | 'LISTENING' | 'TRANSCRIBING' | 'CAPTURING_SCREEN' | 'OCR_PROCESSING' | 'THINKING' | 'SPEAKING' | 'INTERRUPTED' | 'ERROR' | 'PROVIDER_UNAVAILABLE'>('IDLE');
+  const [audioRms, setAudioRms] = useState(0);
+  const [showPopupSettings, setShowPopupSettings] = useState(false);
+  const [popupMessages, setPopupMessages] = useState<Array<{ id: string; role: 'user' | 'assistant'; text: string; evidence?: string }>>([
+    { id: 'init-0', role: 'assistant', text: 'Jarvis companion ready. Ask about your screen, search visible text, or hold Mic / Ctrl+Alt+Space to test PipeWire capture.' },
+  ]);
+  const [activeCapture, setActiveCapture] = useState<{ capture_id: string; regions: unknown[]; highlights: unknown[] } | null>(null);
+  const [audioEnv, setAudioEnv] = useState<{ pipewire_active: boolean; sources: Array<{ id: number; name: string; is_default: boolean }>; sinks: Array<{ id: number; name: string; is_default: boolean }>; stt_provider_status: string; tts_provider_status: string } | null>(null);
+
   const tauriInvoke = (cmd: string, args: Record<string, unknown> = {}) => {
     const ti = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (c: string, a: Record<string, unknown>) => Promise<unknown> } }).__TAURI_INTERNALS__;
     if (!ti?.invoke) return Promise.reject(new Error('Not running inside native Tauri host'));
@@ -1243,103 +1250,215 @@ export function App() {
   };
 
   const nativeSurface = new URLSearchParams(window.location.search).get('surface');
+
+  useEffect(() => {
+    if (nativeSurface !== 'compact') return;
+    void tauriInvoke('audio_status').then((v) => setAudioEnv(v as typeof audioEnv)).catch(() => {});
+    const ti = (window as unknown as { __TAURI_INTERNALS__?: { transformCallback?: (cb: (e: { payload: unknown }) => void) => number } }).__TAURI_INTERNALS__;
+    const listen = (window as unknown as { __TAURI__?: { event?: { listen: (ev: string, cb: (e: { payload: unknown }) => void) => Promise<() => void> } } }).__TAURI__?.event?.listen;
+    if (!listen) {
+      void ti;
+      return;
+    }
+    const unsubs: Array<() => void> = [];
+    void listen('audio-level', (ev) => {
+      const p = ev.payload as { rms?: number };
+      if (typeof p?.rms === 'number') setAudioRms(p.rms);
+    }).then((u) => unsubs.push(u));
+    void listen('audio-event', (ev) => {
+      const p = ev.payload as { event?: string; bytes?: number; empty?: boolean; stt_status?: string };
+      if (p?.event === 'listening_started') setPopupState('LISTENING');
+      if (p?.event === 'listening_stopped') {
+        setAudioRms(0);
+        setPopupState('PROVIDER_UNAVAILABLE');
+        const msg = p.empty
+          ? 'No speech detected (empty or silent PipeWire recording).'
+          : `Recorded ${p.bytes ?? 0} bytes via PipeWire. STT unavailable: ${p.stt_status || 'speech_provider_not_configured'}.`;
+        setPopupMessages((prev) => [...prev, { id: `aud-${Date.now()}`, role: 'assistant', text: msg }]);
+      }
+    }).then((u) => unsubs.push(u));
+    void listen('conversation-interrupted', () => {
+      setAudioRms(0);
+      setPopupState('INTERRUPTED');
+    }).then((u) => unsubs.push(u));
+    return () => { unsubs.forEach((u) => u()); };
+  }, [nativeSurface]);
+
   if (nativeSurface === 'compact') {
-    const runCapture = async () => {
+    const appendMsg = (role: 'user' | 'assistant', text: string, evidence?: string) => {
+      setPopupMessages((prev) => [...prev.slice(-30), { id: `m-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`, role, text, evidence }]);
+    };
+
+    const runCaptureAndOcr = async () => {
+      setPopupState('CAPTURING_SCREEN');
       try {
-        setScreenNote('Requesting portal capture + OCR...');
-        const sess = await tauriInvoke('screen_capture_and_ocr', { consent: true, interactive: true }) as { capture_id: string; regions: unknown[]; redaction_count: number };
-        setScreenNote(`Captured ${sess.capture_id}: ${sess.regions.length} OCR regions (${sess.redaction_count} redacted). Semantic vision: provider_not_configured.`);
+        const sess = await tauriInvoke('screen_capture_and_ocr', { consent: true, interactive: true }) as { capture_id: string; regions: unknown[]; highlights: unknown[]; redaction_count: number };
+        setActiveCapture(sess);
+        setPopupState('IDLE');
+        appendMsg('assistant', `Screen captured (${sess.regions.length} OCR regions, ${sess.redaction_count} secrets redacted). Semantic vision: provider_not_configured.`);
+        return sess;
       } catch (e) {
-        setScreenNote(`Capture failed: ${String(e)}`);
+        setPopupState('ERROR');
+        appendMsg('assistant', `Screen capture failed: ${String(e)}`);
+        return null;
       }
     };
-    const runFind = async () => {
+
+    const sendMessage = async (rawText: string) => {
+      const text = rawText.trim();
+      if (!text) return;
+      setPopupInput('');
+      appendMsg('user', text);
+      setPopupState('THINKING');
       try {
-        const targets = await tauriInvoke('screen_find', { query: screenQuery }) as Array<{ target_id: string; label: string; evidence: string; region_type: string }>;
-        setScreenHighlights(targets);
-        setScreenNote(`Highlighted ${targets.length} OCR match(es) for "${screenQuery}".`);
+        let res = await tauriInvoke('sidecar_call', {
+          method: 'converse',
+          params: { text, source: 'text', screenSession: activeCapture, audioReady: Boolean(audioEnv?.pipewire_active) },
+        }) as { reply?: string; state?: typeof popupState; action?: string; targets?: Array<{ label: string; evidence: string }> };
+
+        if (res.action === 'request_capture') {
+          const sess = await runCaptureAndOcr();
+          if (!sess) return;
+          res = await tauriInvoke('sidecar_call', {
+            method: 'converse',
+            params: { text, source: 'text', screenSession: sess, audioReady: Boolean(audioEnv?.pipewire_active) },
+          }) as typeof res;
+        }
+        if (res.action === 'clear_highlights') {
+          await tauriInvoke('screen_highlight_clear');
+        }
+        const evSummary = res.targets?.length ? res.targets.map((t) => `${t.label}: ${t.evidence}`).join(' | ') : undefined;
+        appendMsg('assistant', res.reply || 'No response.', evSummary);
+        setPopupState(res.state || 'IDLE');
       } catch (e) {
-        setScreenNote(`Find failed: ${String(e)}`);
+        setPopupState('ERROR');
+        appendMsg('assistant', `Conversation error: ${String(e)}`);
       }
     };
-    const runErrors = async () => {
+
+    const startMic = async () => {
       try {
-        const targets = await tauriInvoke('screen_highlight_errors') as Array<{ target_id: string; label: string; evidence: string; region_type: string }>;
-        setScreenHighlights(targets);
-        setScreenNote(`Highlighted ${targets.length} error/warning OCR region(s).`);
+        setPopupState('LISTENING');
+        await tauriInvoke('audio_start_capture', { consent: true, maxDurationSecs: 30 });
       } catch (e) {
-        setScreenNote(`Error scan failed: ${String(e)}`);
+        setPopupState('ERROR');
+        appendMsg('assistant', `Microphone error: ${String(e)}`);
       }
     };
-    const runClear = async () => {
+
+    const stopMic = async () => {
       try {
-        await tauriInvoke('screen_highlight_clear');
-        setScreenHighlights([]);
-        setScreenNote('Highlights cleared.');
-      } catch (e) {
-        setScreenNote(`Clear failed: ${String(e)}`);
+        const res = await tauriInvoke('audio_stop_capture', { discard: false }) as { path: string; bytes: number; empty: boolean; stt_status: string };
+        setAudioRms(0);
+        setPopupState('PROVIDER_UNAVAILABLE');
+        appendMsg('assistant', res.empty
+          ? 'No speech detected (empty recording).'
+          : `Recorded ${res.bytes} bytes via PipeWire. Speech-to-text is not configured (${res.stt_status}).`);
+        if (res.path) void tauriInvoke('audio_cleanup_capture', { path: res.path }).catch(() => {});
+      } catch {
+        setPopupState('IDLE');
       }
     };
-    const hideCompanion = () => {
-      void tauriInvoke('hide_surface', { label: 'compact' }).catch(() => {});
+
+    const interruptAll = async () => {
+      await tauriInvoke('audio_stop_playback').catch(() => {});
+      await tauriInvoke('screen_cancel').catch(() => {});
+      setAudioRms(0);
+      setPopupState('INTERRUPTED');
+      appendMsg('assistant', 'Interrupted.');
     };
-    const openExpanded = () => {
-      void tauriInvoke('open_surface', { surface: 'main' }).catch(() => { window.location.href = '/'; });
-    };
+
+    const hideCompanion = () => { void tauriInvoke('hide_surface', { label: 'compact' }).catch(() => {}); };
+    const openExpanded = () => { void tauriInvoke('open_surface', { surface: 'main' }).catch(() => { window.location.href = '/'; }); };
 
     return (
       <div
         className="j-shell"
         data-surface="compact"
-        style={{ minHeight: '100vh' }}
+        style={{ minHeight: '100vh', display: 'grid', gridTemplateRows: 'auto auto 1fr auto' }}
         onKeyDown={(e) => { if (e.key === 'Escape') hideCompanion(); }}
       >
         <div className="j-topbar" style={{ padding: '6px 10px' }}>
           <div className="j-brand">
             <span className="j-led" aria-hidden="true" />
-            <h1 className="j-brand-title" style={{ fontSize: 16 }}>JARVIS</h1>
-            <span className="j-badge">ALT+SPACE</span>
+            <h1 className="j-brand-title" style={{ fontSize: 15 }}>JARVIS</h1>
+            <span className="j-badge">{popupState}</span>
+            {activeCapture && <span className="j-badge">SCREEN</span>}
           </div>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <span className="j-status" data-state="not-configured">vision: provider_not_configured</span>
-            <button className="j-btn" onClick={hideCompanion} title="Hide companion (Alt+Space / Esc)">Hide</button>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <button className="j-btn" onClick={() => setShowPopupSettings((s) => !s)}>Settings</button>
+            <button className="j-btn" onClick={openExpanded}>Expand</button>
+            <button className="j-btn" onClick={hideCompanion} title="Alt+Space / Esc">Hide</button>
           </div>
         </div>
-        <div style={{ padding: 12, display: 'grid', gap: 8 }}>
-          <div className="j-card" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: 8 }}>
-            <div className="j-orb-shell">
-              <JarvisDitherAvatar look={state.jarvis.look} size="small" width={64} height={48} busy={state.jarvis.busy} actTrigger={avatarAct} />
+
+        <div style={{ padding: '6px 12px', display: 'flex', gap: 10, alignItems: 'center', borderBottom: '1px solid var(--line)' }}>
+          <div className="j-orb-shell">
+            <JarvisDitherAvatar look={state.jarvis.look} size="small" width={54} height={42} busy={popupState === 'LISTENING' || popupState === 'THINKING' || popupState === 'CAPTURING_SCREEN' || popupState === 'OCR_PROCESSING'} actTrigger={avatarAct} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div className="j-muted" style={{ fontSize: 11 }}>
+              {popupState === 'LISTENING' ? `Listening (RMS ${(audioRms * 100).toFixed(0)}%)` : `AI/STT/TTS: provider_not_configured · OCR: ready`}
             </div>
-            <div>
-              <p className="j-kicker">{state.jarvis.status.text}</p>
-              <p className="j-muted">{screenNote}</p>
+            {popupState === 'LISTENING' && (
+              <div style={{ height: 4, background: 'rgba(255,255,255,0.12)', marginTop: 4 }}>
+                <div style={{ height: '100%', width: `${Math.min(100, Math.round(audioRms * 300))}%`, background: 'var(--accent)' }} />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {showPopupSettings ? (
+          <div style={{ padding: 10, overflowY: 'auto', display: 'grid', gap: 6, fontSize: 11 }}>
+            <div className="j-card" style={{ padding: 8 }}>
+              <strong>Audio & Voice</strong>
+              <div className="j-muted">PipeWire: {audioEnv?.pipewire_active ? 'active' : 'unavailable'} · Sources: {audioEnv?.sources.length ?? 0} · Sinks: {audioEnv?.sinks.length ?? 0}</div>
+              <div className="j-muted">STT: {audioEnv?.stt_provider_status || 'speech_provider_not_configured'} · TTS: {audioEnv?.tts_provider_status || 'speech_provider_not_configured'}</div>
+              <div className="j-muted">Shortcuts: Alt+Space (Toggle) · Ctrl+Alt+Space (Hold-to-Talk)</div>
+            </div>
+            <div className="j-card" style={{ padding: 8 }}>
+              <strong>Screen & Conversation</strong>
+              <div className="j-muted">OCR: Tesseract ready · Vision: provider_not_configured</div>
+              <div className="j-row" style={{ marginTop: 6, gap: 6 }}>
+                <button className="j-btn" onClick={() => { setPopupMessages([]); void tauriInvoke('sidecar_call', { method: 'converse.clear', params: {} }).catch(() => {}); }}>Clear chat</button>
+                <button className="j-btn" onClick={() => { setActiveCapture(null); void tauriInvoke('screen_highlight_clear').catch(() => {}); }}>Clear screen</button>
+              </div>
             </div>
           </div>
+        ) : (
+          <div style={{ padding: 10, overflowY: 'auto', display: 'grid', gap: 6, alignContent: 'start' }}>
+            {popupMessages.map((m) => (
+              <div key={m.id} className="j-card" style={{ padding: '6px 8px', borderColor: m.role === 'user' ? 'var(--accent)' : undefined }}>
+                <div className="j-kicker" style={{ fontSize: 10 }}>{m.role === 'user' ? 'YOU' : 'JARVIS'}</div>
+                <div style={{ fontSize: 12 }}>{m.text}</div>
+                {m.evidence && <div className="j-muted" style={{ fontSize: 10, marginTop: 2 }}>{m.evidence}</div>}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div style={{ padding: 8, borderTop: '1px solid var(--line)', display: 'flex', gap: 6 }}>
           <input
             className="j-input"
-            aria-label="Find or ask about screen"
-            placeholder="Find text on screen (OCR)..."
-            value={screenQuery}
-            onChange={(e) => setScreenQuery(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && screenQuery.trim()) void runFind(); }}
+            style={{ flex: 1 }}
+            aria-label="Talk or ask Jarvis"
+            placeholder="Ask Jarvis or about your screen..."
+            value={popupInput}
+            onChange={(e) => setPopupInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') void sendMessage(popupInput); }}
           />
-          <div className="j-row" style={{ flexWrap: 'wrap', gap: 6 }}>
-            <button className="j-btn" onClick={() => void runCapture()}>Capture + OCR</button>
-            <button className="j-btn" onClick={() => void runFind()} disabled={!screenQuery.trim()}>Find</button>
-            <button className="j-btn" onClick={() => void runErrors()}>Errors</button>
-            <button className="j-btn" onClick={() => void runClear()}>Clear ({screenHighlights.length})</button>
-            <button className="j-btn" onClick={openExpanded}>Expand</button>
-          </div>
-          {screenHighlights.length > 0 && (
-            <div className="j-card" style={{ padding: 6, maxHeight: 90, overflowY: 'auto' }}>
-              {screenHighlights.map((h) => (
-                <div key={h.target_id} className="j-muted" style={{ fontSize: 11 }}>
-                  <strong>{h.label}</strong> [{h.region_type}]: {h.evidence}
-                </div>
-              ))}
-            </div>
-          )}
-          <p className="j-muted">OCR: available · Highlights: {screenHighlights.length} · Semantic AI: provider_not_configured · Audit {auditVerification.valid ? 'VALID' : 'BROKEN'}</p>
+          <button className="j-btn" onClick={() => void sendMessage(popupInput)} disabled={!popupInput.trim()}>Send</button>
+          <button
+            className="j-btn"
+            onPointerDown={() => void startMic()}
+            onPointerUp={() => void stopMic()}
+            onPointerLeave={() => { if (popupState === 'LISTENING') void stopMic(); }}
+            title="Hold to talk (or Ctrl+Alt+Space)"
+          >
+            {popupState === 'LISTENING' ? 'Rec...' : 'Mic'}
+          </button>
+          <button className="j-btn" onClick={() => void runCaptureAndOcr()} title="Capture screen + OCR">Screen</button>
+          <button className="j-btn" onClick={() => void interruptAll()} title="Stop / Interrupt">Stop</button>
         </div>
       </div>
     );

@@ -77,11 +77,24 @@ fn audio_status(app: AppHandle) -> audio::AudioEnvironment {
     audio::audio_environment(&app.state::<audio::AudioState>())
 }
 
+fn spawn_audio_rms_emitter(app: AppHandle, path: PathBuf) {
+    std::thread::spawn(move || {
+        while app.state::<audio::AudioState>().recording.load(std::sync::atomic::Ordering::SeqCst) {
+            let rms = audio::measure_wav_tail_rms(&path);
+            let _ = app.emit("audio-level", json!({"rms": rms}));
+            std::thread::sleep(Duration::from_millis(120));
+        }
+        let _ = app.emit("audio-level", json!({"rms": 0.0}));
+    });
+}
+
 #[tauri::command]
 fn audio_start_capture(app: AppHandle, consent: bool, device_id: Option<String>, max_duration_secs: Option<u64>) -> Result<String, String> {
+    audio::stop_playback(&app.state::<audio::AudioState>());
     audit_native("native.audio.capture_start", json!({"consent":consent,"content_logged":false}));
     let path = audio::start_capture(&app.state::<audio::AudioState>(), consent, device_id.as_deref(), max_duration_secs.unwrap_or(30))?;
     let _ = app.emit("audio-event", json!({"event":"listening_started"}));
+    spawn_audio_rms_emitter(app, PathBuf::from(&path));
     Ok(path)
 }
 
@@ -89,7 +102,7 @@ fn audio_start_capture(app: AppHandle, consent: bool, device_id: Option<String>,
 fn audio_stop_capture(app: AppHandle, discard: Option<bool>) -> Result<audio::CaptureResult, String> {
     let res = audio::stop_capture(&app.state::<audio::AudioState>(), discard.unwrap_or(false))?;
     audit_native("native.audio.capture_stop", json!({"bytes":res.bytes,"empty":res.empty,"content_logged":false}));
-    let _ = app.emit("audio-event", json!({"event":"listening_stopped","empty":res.empty}));
+    let _ = app.emit("audio-event", json!({"event":"listening_stopped","path":res.path,"bytes":res.bytes,"duration_ms":res.duration_ms,"empty":res.empty,"stt_status":res.stt_status}));
     Ok(res)
 }
 
@@ -296,7 +309,7 @@ fn screen_cancel(app: AppHandle) {
 
 #[tauri::command]
 fn sidecar_call(app: AppHandle, method: String, params: Value) -> Result<Value, String> {
-    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel" | "mcp/list" | "screen.status" | "screen.analyze" | "screen.find" | "screen.cancel") {
+    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel" | "mcp/list" | "screen.status" | "screen.analyze" | "screen.find" | "screen.cancel" | "converse" | "converse.history" | "converse.clear" | "speech.status") {
         return Err(format!("method '{method}' is not in the narrow sidecar allowlist"));
     }
     audit_native("native.sidecar_call", json!({"method":method,"no_content":true}));
@@ -389,7 +402,7 @@ pub fn ctl_socket_path() -> PathBuf {
 }
 
 pub fn is_valid_ctl_command(cmd: &str) -> bool {
-    matches!(cmd, "toggle" | "show" | "hide" | "show-main" | "status")
+    matches!(cmd, "toggle" | "show" | "hide" | "show-main" | "status" | "ptt-start" | "ptt-stop" | "interrupt")
 }
 
 #[cfg(unix)]
@@ -477,7 +490,25 @@ fn start_ctl_listener(app: AppHandle) {
                     "status" => {
                         let cv = app2.get_webview_window("compact").and_then(|w| w.is_visible().ok()).unwrap_or(false);
                         let mv = app2.get_webview_window("main").and_then(|w| w.is_visible().ok()).unwrap_or(false);
-                        Ok(json!({"ok":true,"pid":std::process::id(),"compact_visible":cv,"main_visible":mv}))
+                        let rec = app2.state::<audio::AudioState>().recording.load(std::sync::atomic::Ordering::SeqCst);
+                        Ok(json!({"ok":true,"pid":std::process::id(),"compact_visible":cv,"main_visible":mv,"recording":rec}))
+                    }
+                    "ptt-start" => {
+                        let _ = show_surface(&app2, "compact");
+                        audio_start_capture(app2.clone(), true, None, Some(30))
+                            .map(|p| json!({"ok":true,"action":"ptt-started","path":p}))
+                    }
+                    "ptt-stop" => {
+                        audio_stop_capture(app2.clone(), Some(false))
+                            .map(|r| json!({"ok":true,"action":"ptt-stopped","result":r}))
+                    }
+                    "interrupt" => {
+                        let st = app2.state::<audio::AudioState>();
+                        audio::stop_playback(&st);
+                        let _ = audio::stop_capture(&st, true);
+                        screen_cancel(app2.clone());
+                        let _ = app2.emit("conversation-interrupted", json!({"interrupted":true}));
+                        Ok(json!({"ok":true,"action":"interrupted"}))
                     }
                     _ => Err("invalid".into()),
                 };

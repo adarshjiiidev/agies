@@ -296,6 +296,28 @@ pub fn stop_playback(state: &AudioState) {
     }
 }
 
+/// Measure real normalized RMS amplitude (0.0..=1.0) from the tail of an active 16-bit PCM WAV file.
+pub fn measure_wav_tail_rms(path: &Path) -> f32 {
+    let Ok(bytes) = fs::read(path) else { return 0.0 };
+    if bytes.len() <= 46 {
+        return 0.0;
+    }
+    let pcm = &bytes[44..];
+    let tail_start = pcm.len().saturating_sub(1024);
+    let tail = &pcm[tail_start..];
+    let mut sum_sq = 0.0f64;
+    let mut count = 0usize;
+    for chunk in tail.chunks_exact(2) {
+        let sample = i16::from_le_bytes([chunk[0], chunk[1]]) as f64 / 32768.0;
+        sum_sq += sample * sample;
+        count += 1;
+    }
+    if count == 0 {
+        return 0.0;
+    }
+    (sum_sq / count as f64).sqrt().clamp(0.0, 1.0) as f32
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -352,5 +374,10 @@ Audio
     #[test]
     fn cleanup_blocks_outside_temp_dir() {
         assert!(cleanup_capture_file("/etc/passwd").is_err());
+    }
+
+    #[test]
+    fn rms_returns_zero_for_missing_or_header_only_wav() {
+        assert_eq!(measure_wav_tail_rms(Path::new("/nonexistent/aegis.wav")), 0.0);
     }
 }

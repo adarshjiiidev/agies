@@ -50,7 +50,9 @@
       "../sidecar/aegis-sidecar.mjs": "sidecar/aegis-sidecar.mjs",
       "../sidecar/mcp-supervisor.mjs": "sidecar/mcp-supervisor.mjs",
       "../sidecar/portal_screenshot.py": "sidecar/portal_screenshot.py",
-      "../sidecar/screen_vision.mjs": "sidecar/screen_vision.mjs"
+      "../sidecar/screen_vision.mjs": "sidecar/screen_vision.mjs",
+      "../sidecar/conversation.mjs": "sidecar/conversation.mjs",
+      "../sidecar/speech.mjs": "sidecar/speech.mjs"
     }
   }
 }

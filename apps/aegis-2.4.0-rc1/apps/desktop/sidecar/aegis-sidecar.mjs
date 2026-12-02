@@ -10,8 +10,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { McpSupervisor } from './mcp-supervisor.mjs';
 import { analyzeScreenWithOcrFallback } from './screen_vision.mjs';
+import { ConversationEngine } from './conversation.mjs';
+import { speechStatus } from './speech.mjs';
 
 const mcp = new McpSupervisor([]);
+const conversation = new ConversationEngine();
 
 const API = (process.env.AEGIS_API_URL || 'http://127.0.0.1:8770').replace(/\/$/, '');
 const DATA = process.env.AEGIS_DATA_DIR || path.resolve(process.cwd(), '../../../..', '.aegis');
@@ -158,6 +161,24 @@ async function handleRequest(msg) {
         break;
       case 'screen.cancel':
         result = { ok: true, cancelled: true };
+        break;
+      case 'converse':
+        result = await conversation.process({
+          text: params.text,
+          source: params.source || 'text',
+          screenSession: params.screenSession || null,
+          audioReady: Boolean(params.audioReady),
+          providerState: 'provider_not_configured',
+        });
+        break;
+      case 'converse.history':
+        result = conversation.history();
+        break;
+      case 'converse.clear':
+        result = conversation.clear();
+        break;
+      case 'speech.status':
+        result = { ok: true, ...speechStatus() };
         break;
       default: throw new Error(`method '${method}' is not in the allowlist`);
     }
