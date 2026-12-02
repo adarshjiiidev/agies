@@ -4,6 +4,7 @@ mod audio;
 mod hyprland;
 mod native;
 mod portal;
+mod screen_intel;
 mod sidecar;
 
 use native::{Capability, DesktopState, SystemState};
@@ -161,8 +162,139 @@ fn hyprland_visual_guide(app: AppHandle, step: hyprland::VisualGuideStep) -> Res
 }
 
 #[tauri::command]
+fn screen_status(app: AppHandle) -> Value {
+    let ps = portal::portal_status();
+    let st = app.state::<screen_intel::ScreenIntelState>();
+    let cur = st.current.lock().unwrap();
+    let mon = screen_intel::focused_monitor_geometry();
+    let (cap_id, hl_count, stale) = match cur.as_ref() {
+        Some(s) => (s.capture_id.clone(), s.highlights.len(), screen_intel::is_session_stale(s, &mon, screen_intel::now_ms())),
+        None => (String::new(), 0, false),
+    };
+    json!({
+        "portal_available": ps.portal_available,
+        "ocr_available": ps.ocr_available,
+        "ocr_engine": ps.ocr_engine,
+        "vision_provider_status": ps.vision_provider_status,
+        "pipeline_status": *st.last_status.lock().unwrap(),
+        "active_capture_id": cap_id,
+        "active_highlight_count": hl_count,
+        "stale": stale,
+    })
+}
+
+#[tauri::command]
+fn screen_capture_and_ocr(app: AppHandle, consent: bool, interactive: Option<bool>) -> Result<screen_intel::CaptureSession, String> {
+    if !consent {
+        return Err("permission_denied: explicit user consent required".into());
+    }
+    let st = app.state::<screen_intel::ScreenIntelState>();
+    st.cancelled.store(false, std::sync::atomic::Ordering::SeqCst);
+    *st.last_status.lock().unwrap() = "capturing".into();
+
+    let script = portal_script_path(&app)?;
+    let cap = portal::capture_via_portal(&script, consent, interactive.unwrap_or(true))?;
+    if !cap.ok {
+        *st.last_status.lock().unwrap() = cap.status.clone();
+        return Err(cap.status);
+    }
+    if st.cancelled.load(std::sync::atomic::Ordering::SeqCst) {
+        if let Some(ref p) = cap.path { let _ = portal::cleanup_capture(p); }
+        *st.last_status.lock().unwrap() = "cancelled".into();
+        return Err("cancelled".into());
+    }
+
+    let img_path_str = cap.path.ok_or("missing capture path")?;
+    let img_path = std::path::Path::new(&img_path_str);
+    *st.last_status.lock().unwrap() = "validating".into();
+    let (cw, ch) = screen_intel::parse_png_dimensions(img_path)?;
+    let mon = screen_intel::focused_monitor_geometry();
+    let geom = screen_intel::ScreenGeometry { monitor: mon, capture_width_px: cw, capture_height_px: ch };
+
+    let seq = st.seq.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+    let capture_id = format!("cap-{}-{seq}", screen_intel::now_ms());
+    *st.last_status.lock().unwrap() = "ocr_running".into();
+    let (regions, redaction_count) = screen_intel::run_ocr_tsv(img_path, &capture_id, &geom)?;
+    // Ephemeral cleanup: delete screenshot immediately after OCR extraction
+    let _ = portal::cleanup_capture(&img_path_str);
+
+    let snap = hyprland::snapshot();
+    let sess = screen_intel::CaptureSession {
+        capture_id,
+        captured_at_ms: screen_intel::now_ms(),
+        image_path: String::new(), // cleaned up
+        geometry: geom,
+        active_window: snap.active_window,
+        regions,
+        highlights: vec![],
+        highlight_mode: "clear".into(),
+        redaction_count,
+        provider_status: "provider_not_configured".into(),
+    };
+    *st.current.lock().unwrap() = Some(sess.clone());
+    *st.last_status.lock().unwrap() = "complete".into();
+    let _ = screen_intel::write_overlay_state(Some(&sess));
+    audit_native("native.screen.capture_ocr", json!({"regions":sess.regions.len(),"redactions":redaction_count,"content_logged":false}));
+    Ok(sess)
+}
+
+#[tauri::command]
+fn screen_find(app: AppHandle, query: String) -> Result<Vec<screen_intel::HighlightTarget>, String> {
+    let st = app.state::<screen_intel::ScreenIntelState>();
+    let mut guard = st.current.lock().unwrap();
+    let sess = guard.as_mut().ok_or("no active screen capture; capture screen first")?;
+    let mon = screen_intel::focused_monitor_geometry();
+    if screen_intel::is_session_stale(sess, &mon, screen_intel::now_ms()) {
+        return Err("stale_capture: screen capture expired or display layout changed; recapture required".into());
+    }
+    let targets = screen_intel::build_find_highlights(sess, &query, 10);
+    sess.highlights = targets.clone();
+    sess.highlight_mode = "find".into();
+    screen_intel::write_overlay_state(Some(sess))?;
+    let _ = app.emit("screen-highlights", &targets);
+    Ok(targets)
+}
+
+#[tauri::command]
+fn screen_highlight_errors(app: AppHandle) -> Result<Vec<screen_intel::HighlightTarget>, String> {
+    let st = app.state::<screen_intel::ScreenIntelState>();
+    let mut guard = st.current.lock().unwrap();
+    let sess = guard.as_mut().ok_or("no active screen capture; capture screen first")?;
+    let mon = screen_intel::focused_monitor_geometry();
+    if screen_intel::is_session_stale(sess, &mon, screen_intel::now_ms()) {
+        return Err("stale_capture: screen capture expired or display layout changed; recapture required".into());
+    }
+    let targets = screen_intel::build_error_highlights(sess, 10);
+    sess.highlights = targets.clone();
+    sess.highlight_mode = "explain".into();
+    screen_intel::write_overlay_state(Some(sess))?;
+    let _ = app.emit("screen-highlights", &targets);
+    Ok(targets)
+}
+
+#[tauri::command]
+fn screen_highlight_clear(app: AppHandle) -> Result<(), String> {
+    let st = app.state::<screen_intel::ScreenIntelState>();
+    let mut guard = st.current.lock().unwrap();
+    if let Some(sess) = guard.as_mut() {
+        sess.highlights.clear();
+        sess.highlight_mode = "clear".into();
+    }
+    screen_intel::write_overlay_state(None)?;
+    let _ = app.emit("screen-highlights", json!([]));
+    Ok(())
+}
+
+#[tauri::command]
+fn screen_cancel(app: AppHandle) {
+    let st = app.state::<screen_intel::ScreenIntelState>();
+    st.cancelled.store(true, std::sync::atomic::Ordering::SeqCst);
+    *st.last_status.lock().unwrap() = "cancelled".into();
+}
+
+#[tauri::command]
 fn sidecar_call(app: AppHandle, method: String, params: Value) -> Result<Value, String> {
-    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel" | "mcp/list") {
+    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel" | "mcp/list" | "screen.status" | "screen.analyze" | "screen.find" | "screen.cancel") {
         return Err(format!("method '{method}' is not in the narrow sidecar allowlist"));
     }
     audit_native("native.sidecar_call", json!({"method":method,"no_content":true}));
@@ -298,6 +430,7 @@ fn main() {
         }))
         .manage(SidecarState::default())
         .manage(audio::AudioState::default())
+        .manage(screen_intel::ScreenIntelState::default())
         .invoke_handler(tauri::generate_handler![
             native_status, sidecar_call, sidecar_cancel, sidecar_restart,
             os_capabilities, os_desktop_state, os_system_state, os_notify,
@@ -308,6 +441,8 @@ fn main() {
             hyprland_snapshot, hyprland_apps, hyprland_workspace,
             hyprland_toggle_floating, hyprland_toggle_fullscreen,
             hyprland_input_action, hyprland_visual_guide,
+            screen_status, screen_capture_and_ocr, screen_find,
+            screen_highlight_errors, screen_highlight_clear, screen_cancel,
             open_surface, hide_surface, quit_app
         ])
         .setup(|app| {

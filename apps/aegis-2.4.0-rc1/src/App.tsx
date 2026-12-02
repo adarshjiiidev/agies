@@ -1231,36 +1231,101 @@ export function App() {
   ];
 
   // Native companion surfaces: compact window rendered as a small Jarvis orb,
-  // with honest unavailable states. No token, no local model, no fake replies.
+  // with real Tauri screen_capture_and_ocr / screen_find / screen_highlight_clear
+  // when running inside the native host, and honest provider_not_configured state.
+  const [screenQuery, setScreenQuery] = useState('');
+  const [screenNote, setScreenNote] = useState('Portal capture + Tesseract OCR ready; semantic vision: provider_not_configured');
+  const [screenHighlights, setScreenHighlights] = useState<Array<{ target_id: string; label: string; evidence: string; region_type: string }>>([]);
+  const tauriInvoke = (cmd: string, args: Record<string, unknown> = {}) => {
+    const ti = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (c: string, a: Record<string, unknown>) => Promise<unknown> } }).__TAURI_INTERNALS__;
+    if (!ti?.invoke) return Promise.reject(new Error('Not running inside native Tauri host'));
+    return ti.invoke(cmd, args);
+  };
+
   const nativeSurface = new URLSearchParams(window.location.search).get('surface');
   if (nativeSurface === 'compact') {
+    const runCapture = async () => {
+      try {
+        setScreenNote('Requesting portal capture + OCR...');
+        const sess = await tauriInvoke('screen_capture_and_ocr', { consent: true, interactive: true }) as { capture_id: string; regions: unknown[]; redaction_count: number };
+        setScreenNote(`Captured ${sess.capture_id}: ${sess.regions.length} OCR regions (${sess.redaction_count} redacted). Semantic vision: provider_not_configured.`);
+      } catch (e) {
+        setScreenNote(`Capture failed: ${String(e)}`);
+      }
+    };
+    const runFind = async () => {
+      try {
+        const targets = await tauriInvoke('screen_find', { query: screenQuery }) as Array<{ target_id: string; label: string; evidence: string; region_type: string }>;
+        setScreenHighlights(targets);
+        setScreenNote(`Highlighted ${targets.length} OCR match(es) for "${screenQuery}".`);
+      } catch (e) {
+        setScreenNote(`Find failed: ${String(e)}`);
+      }
+    };
+    const runErrors = async () => {
+      try {
+        const targets = await tauriInvoke('screen_highlight_errors') as Array<{ target_id: string; label: string; evidence: string; region_type: string }>;
+        setScreenHighlights(targets);
+        setScreenNote(`Highlighted ${targets.length} error/warning OCR region(s).`);
+      } catch (e) {
+        setScreenNote(`Error scan failed: ${String(e)}`);
+      }
+    };
+    const runClear = async () => {
+      try {
+        await tauriInvoke('screen_highlight_clear');
+        setScreenHighlights([]);
+        setScreenNote('Highlights cleared.');
+      } catch (e) {
+        setScreenNote(`Clear failed: ${String(e)}`);
+      }
+    };
+
     return (
       <div className="j-shell" data-surface="compact" style={{ minHeight: '100vh' }}>
         <div className="j-topbar" style={{ padding: '6px 10px' }}>
           <div className="j-brand">
             <span className="j-led" aria-hidden="true" />
             <h1 className="j-brand-title" style={{ fontSize: 16 }}>JARVIS</h1>
-            <span className="j-badge">COMPANION</span>
+            <span className="j-badge">ON-SCREEN</span>
           </div>
-          <span className="j-status" data-state="not-configured">provider_not_configured</span>
+          <span className="j-status" data-state="not-configured">vision: provider_not_configured</span>
         </div>
-        <div style={{ padding: 12, display: 'grid', gap: 10 }}>
+        <div style={{ padding: 12, display: 'grid', gap: 8 }}>
           <div className="j-card" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: 8 }}>
             <div className="j-orb-shell">
-              <JarvisDitherAvatar look={state.jarvis.look} size="small" width={72} height={56} busy={state.jarvis.busy} actTrigger={avatarAct} />
+              <JarvisDitherAvatar look={state.jarvis.look} size="small" width={64} height={48} busy={state.jarvis.busy} actTrigger={avatarAct} />
             </div>
             <div>
               <p className="j-kicker">{state.jarvis.status.text}</p>
-              <p className="j-muted">{state.ryoku.compositor} · no local model · cloud provider disabled</p>
+              <p className="j-muted">{screenNote}</p>
             </div>
           </div>
-          <input className="j-input" aria-label="Ask Jarvis" placeholder="Assistant unavailable: provider_not_configured" disabled />
-          <div className="j-row">
-            <button className="j-btn" disabled title="Requires explicit authorization">Focus app</button>
-            <button className="j-btn" disabled title="Wayland permission required">Capture screen</button>
+          <input
+            className="j-input"
+            aria-label="Find or ask about screen"
+            placeholder="Find text on screen (OCR)..."
+            value={screenQuery}
+            onChange={(e) => setScreenQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && screenQuery.trim()) void runFind(); }}
+          />
+          <div className="j-row" style={{ flexWrap: 'wrap', gap: 6 }}>
+            <button className="j-btn" onClick={() => void runCapture()}>Capture + OCR</button>
+            <button className="j-btn" onClick={() => void runFind()} disabled={!screenQuery.trim()}>Find</button>
+            <button className="j-btn" onClick={() => void runErrors()}>Errors</button>
+            <button className="j-btn" onClick={() => void runClear()}>Clear ({screenHighlights.length})</button>
             <a className="j-btn" href="/">Full workspace</a>
           </div>
-          <p className="j-muted">Defined agents {state.omniswarm.workforceSize} · active workers 0 · Memory: governed FastAPI · Audit {auditVerification.valid ? 'VALID' : 'BROKEN'}</p>
+          {screenHighlights.length > 0 && (
+            <div className="j-card" style={{ padding: 6, maxHeight: 90, overflowY: 'auto' }}>
+              {screenHighlights.map((h) => (
+                <div key={h.target_id} className="j-muted" style={{ fontSize: 11 }}>
+                  <strong>{h.label}</strong> [{h.region_type}]: {h.evidence}
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="j-muted">OCR: available · Highlights: {screenHighlights.length} · Semantic AI: provider_not_configured · Audit {auditVerification.valid ? 'VALID' : 'BROKEN'}</p>
         </div>
       </div>
     );

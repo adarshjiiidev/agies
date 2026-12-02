@@ -9,6 +9,7 @@ import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
 import { McpSupervisor } from './mcp-supervisor.mjs';
+import { analyzeScreenWithOcrFallback } from './screen_vision.mjs';
 
 const mcp = new McpSupervisor([]);
 
@@ -143,6 +144,21 @@ async function handleRequest(msg) {
         break;
       }
       case 'mcp/list': result = { ok: true, servers: mcp.listServers(), spawning_disabled_by_default: true }; break;
+      case 'screen.status':
+        result = { ok: true, semantic_vision_available: false, provider_status: 'provider_not_configured', ocr_fallback_available: true };
+        break;
+      case 'screen.analyze':
+      case 'screen.find':
+        result = analyzeScreenWithOcrFallback({
+          captureId: String(params.capture_id || ''),
+          regions: Array.isArray(params.regions) ? params.regions : [],
+          query: String(params.query || ''),
+          providerState: 'provider_not_configured',
+        });
+        break;
+      case 'screen.cancel':
+        result = { ok: true, cancelled: true };
+        break;
       default: throw new Error(`method '${method}' is not in the allowlist`);
     }
     emit({ type: 'response', id, correlation_id: correlationId, ok: true, result });

@@ -17,6 +17,12 @@ ShellRoot {
 
     JarvisTheme { id: theme }
 
+    HighlightLayer {
+        id: highlightLayer
+        theme: theme
+        monoFont: martian.name
+    }
+
     property bool overlayVisible: true
     property bool alwaysOnTop: true
     property bool clickThrough: false
