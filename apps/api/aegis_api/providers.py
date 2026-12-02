@@ -165,29 +165,33 @@ async def _call_chat(prov: dict, model: str | None, messages: list[dict], secret
 
 
 async def _call_gemini(prov: dict, model: str | None, messages: list[dict], secret: str | None) -> dict:
-    """Google Gemini via the current Interactions API. Key server-side (never to browser).
+    """Google Gemini via v1beta generateContent API. Key server-side (never to browser).
     Requires explicit provider enable + external consent + per-request authorization + not local-only.
-    NOT fabricated: raises truthfully if no key / call fails. Streaming handled by caller/adapter."""
+    NOT fabricated: raises truthfully if no key / call fails."""
     if not secret:
         raise ProviderError("not_configured", "Gemini API key not configured (stored server-side in protected secret store)")
     base = prov["base_url"].rstrip("/") or "https://generativelanguage.googleapis.com"
-    chosen = model or (json.loads(prov["models"] or "[]") or [None])[0]
+    chosen = model or (json.loads(prov["models"] or "[]") or ["gemini-3.5-flash-lite"])[0]
     if not chosen:
         raise ProviderError("not_configured", "no Gemini model selected; discover + select a supported model")
-    # map chat messages to Gemini input; system separated
     system = "\n".join(m["content"] for m in messages if m["role"] == "system")
-    turns = [{"role": ("user" if m["role"] != "assistant" else "model"), "content": m["content"]} for m in messages if m["role"] in ("user", "assistant")]
-    payload = {"model": chosen, "input": turns, "system_instruction": system or None, "stream": False}
+    contents = [
+        {"role": ("user" if m["role"] != "assistant" else "model"), "parts": [{"text": m["content"]}]}
+        for m in messages
+        if m["role"] in ("user", "assistant")
+    ]
+    payload: dict = {"contents": contents}
+    if system:
+        payload["systemInstruction"] = {"parts": [{"text": system}]}
     headers = {"Content-Type": "application/json", "x-goog-api-key": secret}
     async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
-        # Interactions API (currently recommended); key in header, not URL.
-        r = await client.post(base + "/v1beta/interactions", json=payload, headers=headers)
+        r = await client.post(f"{base}/v1beta/models/{chosen}:generateContent", json=payload, headers=headers)
         if r.status_code >= 400:
             raise ProviderError("provider_error", f"Gemini HTTP {r.status_code}: {r.text[:200]}")
         data = r.json()
     content = _gemini_text(data)
-    usage = data.get("usage_metadata", data.get("usage", {})) or {}
-    return {"content": content, "usage": {"tokens_in": usage.get("prompt_token_count", usage.get("prompt_tokens", 0)), "tokens_out": usage.get("candidates_token_count", usage.get("completion_tokens", 0))},
+    usage = data.get("usageMetadata", data.get("usage_metadata", data.get("usage", {}))) or {}
+    return {"content": content, "usage": {"tokens_in": usage.get("promptTokenCount", usage.get("prompt_token_count", 0)), "tokens_out": usage.get("candidatesTokenCount", usage.get("candidates_token_count", 0))},
             "provider": prov["id"], "model": chosen}
 
 

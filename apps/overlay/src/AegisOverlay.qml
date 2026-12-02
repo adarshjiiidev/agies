@@ -17,16 +17,11 @@ ShellRoot {
 
     JarvisTheme { id: theme }
 
-    SidekickPresence {
-        id: sidekickPresence
+    LiveScreenLayer {
+        id: liveLayer
         theme: theme
         monoFont: martian.name
-    }
-
-    HighlightLayer {
-        id: highlightLayer
-        theme: theme
-        monoFont: martian.name
+        displayFont: doto.name
     }
 
     property bool overlayVisible: true

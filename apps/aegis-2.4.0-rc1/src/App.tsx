@@ -1291,6 +1291,18 @@ export function App() {
       setAudioRms(0);
       setPopupState('INTERRUPTED');
     }).then((u) => unsubs.push(u));
+    void listen('screen-selection-captured', (ev) => {
+      const p = ev.payload as { capture_id?: string; regions_count?: number; selection?: { monitor?: string; logical_bbox?: { w: number; h: number } } };
+      setPopupState('IDLE');
+      const mon = p?.selection?.monitor || 'active monitor';
+      const w = p?.selection?.logical_bbox?.w ?? 0;
+      const h = p?.selection?.logical_bbox?.h ?? 0;
+      setPopupMessages((prev) => [...prev, {
+        id: `sel-${Date.now()}`,
+        role: 'assistant',
+        text: `Captured selected region on ${mon} (${w}×${h}, ${p?.regions_count ?? 0} OCR regions, id: ${p?.capture_id || 'unknown'}). Ask a question about it.`,
+      }]);
+    }).then((u) => unsubs.push(u));
     return () => { unsubs.forEach((u) => u()); };
   }, [nativeSurface]);
 
@@ -1323,7 +1335,15 @@ export function App() {
       try {
         let res = await tauriInvoke('sidecar_call', {
           method: 'converse',
-          params: { text, source: 'text', screenSession: activeCapture, audioReady: Boolean(audioEnv?.pipewire_active) },
+          params: {
+            text,
+            source: 'text',
+            screenSession: activeCapture,
+            audioReady: Boolean(audioEnv?.pipewire_active),
+            externalOk: true,
+            providerId: 'gemini',
+            model: 'gemini-3.5-flash-lite',
+          },
         }) as { reply?: string; state?: typeof popupState; action?: string; targets?: Array<{ label: string; evidence: string }> };
 
         if (res.action === 'request_capture') {
@@ -1331,7 +1351,15 @@ export function App() {
           if (!sess) return;
           res = await tauriInvoke('sidecar_call', {
             method: 'converse',
-            params: { text, source: 'text', screenSession: sess, audioReady: Boolean(audioEnv?.pipewire_active) },
+            params: {
+              text,
+              source: 'text',
+              screenSession: sess,
+              audioReady: Boolean(audioEnv?.pipewire_active),
+              externalOk: true,
+              providerId: 'gemini',
+              model: 'gemini-3.5-flash-lite',
+            },
           }) as typeof res;
         }
         if (res.action === 'clear_highlights') {

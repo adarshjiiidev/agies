@@ -213,8 +213,10 @@ fn screen_capture_and_ocr(app: AppHandle, consent: bool, interactive: Option<boo
     let st = app.state::<screen_intel::ScreenIntelState>();
     st.cancelled.store(false, std::sync::atomic::Ordering::SeqCst);
     *st.last_status.lock().unwrap() = "capturing".into();
-    let snap_p = app.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::ScreenAnalyzing, None);
+    let snap_p = app.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::ScreenCapturing, None);
     let _ = app.emit("presence-state", &snap_p);
+    // Allow Wayland compositor one frame to hide overlay before portal screenshot.
+    std::thread::sleep(Duration::from_millis(80));
 
     let script = portal_script_path(&app)?;
     let cap = portal::capture_via_portal(&script, consent, interactive.unwrap_or(true))?;
@@ -425,6 +427,81 @@ fn presence_set(app: AppHandle, state: presence::SidekickPresence, rms: Option<f
     snap
 }
 
+#[tauri::command]
+fn presence_set_bubble(app: AppHandle, kind: Option<String>, text: Option<String>) -> presence::SidekickState {
+    let snap = app.state::<presence::PresenceManager>().set_bubble(kind, text);
+    let _ = app.emit("presence-state", &snap);
+    snap
+}
+
+#[tauri::command]
+fn screen_monitors() -> Vec<screen_intel::MonitorGeometry> {
+    screen_intel::all_monitors_geometry()
+}
+
+#[tauri::command]
+fn screen_visuals_set(app: AppHandle, visuals: Vec<screen_intel::VisualElement>) -> Result<(), String> {
+    let st = app.state::<screen_intel::ScreenIntelState>();
+    let guard = st.current.lock().unwrap();
+    screen_intel::write_overlay_state_with_visuals(guard.as_ref(), &visuals)?;
+    let _ = app.emit("screen-visuals", &visuals);
+    Ok(())
+}
+
+#[tauri::command]
+fn portal_capabilities() -> Value {
+    let base = portal::portal_status();
+    let introspect = std::process::Command::new("busctl")
+        .args(["--user", "introspect", "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop"])
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+        .unwrap_or_default();
+    let cursor_ok = std::process::Command::new("hyprctl").args(["cursorpos", "-j"]).output().map(|o| o.status.success()).unwrap_or(false);
+    json!({
+        "screenshot": base.portal_available,
+        "screencast": introspect.contains("org.freedesktop.portal.ScreenCast"),
+        "input_capture": introspect.contains("org.freedesktop.portal.InputCapture"),
+        "global_shortcuts": introspect.contains("org.freedesktop.portal.GlobalShortcuts"),
+        "remote_desktop": introspect.contains("org.freedesktop.portal.RemoteDesktop"),
+        "ocr_tesseract": base.ocr_available,
+        "hyprland_cursorpos": cursor_ok,
+        "monitors": screen_intel::all_monitors_geometry(),
+    })
+}
+
+#[tauri::command]
+fn screen_submit_selection(app: AppHandle, monitor: Option<String>, points: Vec<screen_intel::StrokePoint>, query: Option<String>) -> Result<screen_intel::SelectionRegion, String> {
+    let mon = screen_intel::monitor_by_name(monitor.as_deref());
+    let region = screen_intel::classify_and_validate_loop(&points, &mon)?;
+    let snap_cap = app.state::<presence::PresenceManager>().set_selection_mode("capturing", Some(mon.name.clone()));
+    let _ = app.emit("presence-state", &snap_cap);
+    std::thread::sleep(Duration::from_millis(80));
+    let cap_res = screen_capture_and_ocr(app.clone(), true, Some(false));
+    let snap_done = app.state::<presence::PresenceManager>().set_selection_mode("passive", Some(mon.name.clone()));
+    let _ = app.emit("presence-state", &snap_done);
+    match cap_res {
+        Ok(sess) => {
+            let _ = app.emit("screen-selection-captured", json!({
+                "selection": region,
+                "capture_id": sess.capture_id,
+                "regions_count": sess.regions.len(),
+                "query": query.unwrap_or_default(),
+            }));
+            Ok(region)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+#[tauri::command]
+fn screen_cancel_selection(app: AppHandle) -> presence::SidekickState {
+    screen_cancel(app.clone());
+    let snap = app.state::<presence::PresenceManager>().set_selection_mode("passive", None);
+    let _ = app.emit("presence-state", &snap);
+    snap
+}
+
 pub fn ctl_socket_path() -> PathBuf {
     let base = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
@@ -448,6 +525,13 @@ pub fn is_valid_ctl_command(cmd: &str) -> bool {
             | "panel"
             | "screen"
             | "clear"
+            | "screen-select"
+            | "screen-mark-start"
+            | "screen-mark-stop"
+            | "screen-capture"
+            | "screen-cancel"
+            | "screen-clear"
+            | "screen-submit"
     )
 }
 
@@ -548,12 +632,38 @@ fn start_ctl_listener(app: AppHandle) {
                         Ok(json!({"ok":true,"action":"dismissed","presence":snap.presence}))
                     }
                     "panel" => show_surface(&app2, "expanded").map(|s| json!({"ok":true,"action":s})),
-                    "screen" => {
+                    "screen" | "screen-capture" => {
                         let _ = show_surface(&app2, "compact");
                         let _ = app2.emit("ctl-action", json!({"action":"screen"}));
                         Ok(json!({"ok":true,"action":"screen_requested"}))
                     }
-                    "clear" => {
+                    "screen-select" | "screen-mark-start" => {
+                        let snap = app2.state::<presence::PresenceManager>().set_selection_mode("selecting", None);
+                        let _ = app2.emit("presence-state", &snap);
+                        let _ = app2.emit("ctl-action", json!({"action":"screen_select"}));
+                        Ok(json!({"ok":true,"action":"screen_selecting","presence":snap.presence}))
+                    }
+                    "screen-mark-stop" | "screen-cancel" => {
+                        screen_cancel(app2.clone());
+                        let snap = app2.state::<presence::PresenceManager>().set_selection_mode("passive", None);
+                        let _ = app2.emit("presence-state", &snap);
+                        Ok(json!({"ok":true,"action":"screen_selection_cancelled"}))
+                    }
+                    "screen-submit" => {
+                        let app_bg = app2.clone();
+                        std::thread::spawn(move || {
+                            let raw = fs::read_to_string("/tmp/opencode/aegis-selection-points.json").unwrap_or_default();
+                            #[derive(serde::Deserialize)]
+                            struct SelPayload { monitor: Option<String>, points: Vec<screen_intel::StrokePoint>, query: Option<String> }
+                            if let Ok(p) = serde_json::from_str::<SelPayload>(&raw) {
+                                let _ = screen_submit_selection(app_bg.clone(), p.monitor, p.points, p.query);
+                            } else {
+                                let _ = screen_cancel_selection(app_bg);
+                            }
+                        });
+                        Ok(json!({"ok":true,"action":"screen_submit_queued"}))
+                    }
+                    "clear" | "screen-clear" => {
                         let _ = screen_highlight_clear(app2.clone());
                         let snap = app2.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::Idle, None);
                         let _ = app2.emit("presence-state", &snap);
@@ -683,13 +793,50 @@ fn main() {
             hyprland_input_action, hyprland_visual_guide,
             screen_status, screen_capture_and_ocr, screen_find,
             screen_highlight_errors, screen_highlight_clear, screen_cancel,
-            presence_get, presence_set,
+            screen_monitors, screen_visuals_set, screen_submit_selection, screen_cancel_selection,
+            portal_capabilities,
+            presence_get, presence_set, presence_set_bubble,
             open_surface, hide_surface, quit_app
         ])
         .setup(|app| {
             let handle = app.handle().clone();
             let initial_presence = handle.state::<presence::PresenceManager>().snapshot();
             let _ = presence::write_presence_file(&initial_presence);
+            let watch_handle = handle.clone();
+            std::thread::spawn(move || {
+                let mut last_cx = f64::NAN;
+                let mut last_cy = f64::NAN;
+                loop {
+                    let snap = watch_handle.state::<presence::PresenceManager>().snapshot();
+                    if snap.visible {
+                        if let Ok(out) = std::process::Command::new("hyprctl").args(["cursorpos", "-j"]).output() {
+                            if out.status.success() {
+                                if let Ok(v) = serde_json::from_slice::<Value>(&out.stdout) {
+                                    if let (Some(cx), Some(cy)) = (v.get("x").and_then(|x| x.as_f64()), v.get("y").and_then(|y| y.as_f64())) {
+                                        if last_cx.is_nan() || (cx - last_cx).abs() >= 6.0 || (cy - last_cy).abs() >= 6.0 {
+                                            last_cx = cx;
+                                            last_cy = cy;
+                                            let _ = watch_handle.state::<presence::PresenceManager>().set_cursor_pos(Some(cx), Some(cy));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if let Ok(out) = std::process::Command::new("hyprctl").args(["activewindow", "-j"]).output() {
+                            if out.status.success() {
+                                if let Ok(v) = serde_json::from_slice::<Value>(&out.stdout) {
+                                    let fs_active = v.get("fullscreen").and_then(|f| f.as_i64()).unwrap_or(0) > 0;
+                                    let _ = watch_handle.state::<presence::PresenceManager>().set_fullscreen_app(fs_active);
+                                }
+                            }
+                        }
+                        let _ = watch_handle.state::<presence::PresenceManager>().try_auto_hide(snap.generation, 15_000, presence::now_ms());
+                        std::thread::sleep(Duration::from_millis(450));
+                    } else {
+                        std::thread::sleep(Duration::from_millis(1500));
+                    }
+                }
+            });
             #[cfg(unix)]
             start_ctl_listener(handle.clone());
             if let Err(e) = sidecar::spawn_sidecar(&handle) {
@@ -776,6 +923,13 @@ mod tests {
         assert!(is_valid_ctl_command("panel"));
         assert!(is_valid_ctl_command("screen"));
         assert!(is_valid_ctl_command("clear"));
+        assert!(is_valid_ctl_command("screen-select"));
+        assert!(is_valid_ctl_command("screen-mark-start"));
+        assert!(is_valid_ctl_command("screen-mark-stop"));
+        assert!(is_valid_ctl_command("screen-capture"));
+        assert!(is_valid_ctl_command("screen-cancel"));
+        assert!(is_valid_ctl_command("screen-clear"));
+        assert!(is_valid_ctl_command("screen-submit"));
         assert!(!is_valid_ctl_command("rm -rf /"));
     }
 }

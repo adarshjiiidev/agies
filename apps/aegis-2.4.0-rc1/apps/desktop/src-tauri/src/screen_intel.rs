@@ -187,6 +187,94 @@ pub fn normalized_to_logical(n: NormalizedRect, mon: &MonitorGeometry) -> Logica
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StrokePoint {
+    pub x: f64,
+    pub y: f64,
+    #[serde(default)]
+    pub t: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SelectionRegion {
+    pub monitor: String,
+    pub logical_bbox: LogicalRect,
+    pub point_count: usize,
+    pub path_length: f64,
+    pub enclosed_area: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ShotMap {
+    pub origin_x: f64,
+    pub origin_y: f64,
+    pub sx: f64,
+    pub sy: f64,
+    pub img_w: u32,
+    pub img_h: u32,
+    pub scale_mode: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VisualElement {
+    pub id: String,
+    pub kind: String,
+    pub monitor: String,
+    pub capture_id: String,
+    pub z_order: i32,
+    pub created_at_ms: u64,
+    pub ttl_ms: u64,
+    pub pinned: bool,
+    pub logical_bbox: Option<LogicalRect>,
+    #[serde(default)]
+    pub points: Vec<StrokePoint>,
+    pub label: String,
+    pub evidence: String,
+    pub color: String,
+}
+
+pub fn parse_monitor_value(m: &serde_json::Value) -> MonitorGeometry {
+    let scale = m.get("scale").and_then(|v| v.as_f64()).unwrap_or(1.0).max(0.25);
+    let raw_w = m.get("width").and_then(|v| v.as_u64()).unwrap_or(1920) as f64;
+    let raw_h = m.get("height").and_then(|v| v.as_u64()).unwrap_or(1080) as f64;
+    MonitorGeometry {
+        name: m.get("name").and_then(|v| v.as_str()).unwrap_or("eDP-1").to_string(),
+        x: m.get("x").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+        y: m.get("y").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+        logical_width: (raw_w / scale).round() as u32,
+        logical_height: (raw_h / scale).round() as u32,
+        scale,
+    }
+}
+
+pub fn all_monitors_geometry() -> Vec<MonitorGeometry> {
+    let snap = hyprland::snapshot();
+    if let Some(arr) = snap.monitors.as_array() {
+        let out: Vec<MonitorGeometry> = arr.iter().map(parse_monitor_value).collect();
+        if !out.is_empty() {
+            return out;
+        }
+    }
+    vec![MonitorGeometry {
+        name: "eDP-1".into(),
+        x: 0,
+        y: 0,
+        logical_width: 1920,
+        logical_height: 1080,
+        scale: 1.0,
+    }]
+}
+
+pub fn monitor_by_name(name: Option<&str>) -> MonitorGeometry {
+    let all = all_monitors_geometry();
+    if let Some(n) = name {
+        if let Some(found) = all.iter().find(|m| m.name == n) {
+            return found.clone();
+        }
+    }
+    focused_monitor_geometry()
+}
+
 pub fn focused_monitor_geometry() -> MonitorGeometry {
     let snap = hyprland::snapshot();
     if let Some(arr) = snap.monitors.as_array() {
@@ -195,17 +283,7 @@ pub fn focused_monitor_geometry() -> MonitorGeometry {
             .find(|m| m.get("focused").and_then(|v| v.as_bool()) == Some(true))
             .or_else(|| arr.first());
         if let Some(m) = mon {
-            let scale = m.get("scale").and_then(|v| v.as_f64()).unwrap_or(1.0).max(0.25);
-            let raw_w = m.get("width").and_then(|v| v.as_u64()).unwrap_or(1920) as f64;
-            let raw_h = m.get("height").and_then(|v| v.as_u64()).unwrap_or(1080) as f64;
-            return MonitorGeometry {
-                name: m.get("name").and_then(|v| v.as_str()).unwrap_or("eDP-1").to_string(),
-                x: m.get("x").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
-                y: m.get("y").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
-                logical_width: (raw_w / scale).round() as u32,
-                logical_height: (raw_h / scale).round() as u32,
-                scale,
-            };
+            return parse_monitor_value(m);
         }
     }
     MonitorGeometry {
@@ -216,6 +294,157 @@ pub fn focused_monitor_geometry() -> MonitorGeometry {
         logical_height: 1080,
         scale: 1.0,
     }
+}
+
+pub fn shot_fits(rect_w: f64, rect_h: f64, img_w: u32, img_h: u32) -> bool {
+    if rect_w <= 0.0 || rect_h <= 0.0 || img_w == 0 || img_h == 0 {
+        return false;
+    }
+    let ratio = (rect_w / rect_h) / (img_w as f64 / img_h as f64);
+    (ratio - 1.0).abs() <= 0.02
+}
+
+pub fn shot_map(mon: &MonitorGeometry, img_w: u32, img_h: u32, norm1000: bool) -> Result<ShotMap, String> {
+    let lw = mon.logical_width as f64;
+    let lh = mon.logical_height as f64;
+    if !shot_fits(lw, lh, img_w, img_h) {
+        return Err("shot_aspect_mismatch".into());
+    }
+    let (gw, gh, mode) = if norm1000 {
+        (1000.0, 1000.0, "norm1000")
+    } else {
+        (img_w as f64, img_h as f64, "pixels")
+    };
+    Ok(ShotMap {
+        origin_x: mon.x as f64,
+        origin_y: mon.y as f64,
+        sx: lw / gw,
+        sy: lh / gh,
+        img_w,
+        img_h,
+        scale_mode: mode.into(),
+    })
+}
+
+pub fn to_screen(map: &ShotMap, x: f64, y: f64) -> (f64, f64) {
+    ((map.origin_x + x * map.sx).round(), (map.origin_y + y * map.sy).round())
+}
+
+pub fn snap_rect(rect: &LogicalRect, candidates: &[LogicalRect]) -> Option<LogicalRect> {
+    let area_r = rect.w * rect.h;
+    if area_r <= 0.0 {
+        return None;
+    }
+    let mut best: Option<(f64, LogicalRect)> = None;
+    for c in candidates {
+        let area_c = c.w * c.h;
+        if area_c <= 0.0 {
+            continue;
+        }
+        let ratio = area_c / area_r;
+        if !(0.4..=2.5).contains(&ratio) {
+            continue;
+        }
+        let ix1 = rect.x.max(c.x);
+        let iy1 = rect.y.max(c.y);
+        let ix2 = (rect.x + rect.w).min(c.x + c.w);
+        let iy2 = (rect.y + rect.h).min(c.y + c.h);
+        let inter = (ix2 - ix1).max(0.0) * (iy2 - iy1).max(0.0);
+        let union = area_r + area_c - inter;
+        let iou = if union > 0.0 { inter / union } else { 0.0 };
+        if iou > 0.35 && best.as_ref().map(|b| iou > b.0).unwrap_or(true) {
+            best = Some((iou, c.clone()));
+        }
+    }
+    best.map(|b| b.1)
+}
+
+/// Validates a user-drawn closed-loop stroke on a target monitor (upstream ink.swift Loop rules).
+pub fn classify_and_validate_loop(points: &[StrokePoint], mon: &MonitorGeometry) -> Result<SelectionRegion, String> {
+    if points.len() < 8 {
+        return Err("incomplete_stroke: too_few_points".into());
+    }
+    for p in points {
+        if !p.x.is_finite() || !p.y.is_finite() {
+            return Err("invalid_stroke: non_finite_coordinates".into());
+        }
+    }
+    let mut path_len = 0.0;
+    let (mut min_x, mut max_x) = (f64::INFINITY, f64::NEG_INFINITY);
+    let (mut min_y, mut max_y) = (f64::INFINITY, f64::NEG_INFINITY);
+    for (i, p) in points.iter().enumerate() {
+        min_x = min_x.min(p.x);
+        max_x = max_x.max(p.x);
+        min_y = min_y.min(p.y);
+        max_y = max_y.max(p.y);
+        if i > 0 {
+            let prev = &points[i - 1];
+            path_len += ((p.x - prev.x).powi(2) + (p.y - prev.y).powi(2)).sqrt();
+        }
+    }
+    if path_len < 110.0 {
+        return Err("incomplete_stroke: path_too_short".into());
+    }
+    let first = &points[0];
+    let last = &points[points.len() - 1];
+    let gap = ((last.x - first.x).powi(2) + (last.y - first.y).powi(2)).sqrt();
+    if gap > 40.0 {
+        return Err("incomplete_stroke: loop_not_closed".into());
+    }
+    let raw_w = max_x - min_x;
+    let raw_h = max_y - min_y;
+    if raw_w < 26.0 || raw_h < 26.0 {
+        return Err("incomplete_stroke: region_too_small".into());
+    }
+    // Shoelace polygon area
+    let mut area2 = 0.0;
+    for i in 0..points.len() {
+        let a = &points[i];
+        let b = &points[(i + 1) % points.len()];
+        area2 += a.x * b.y - b.x * a.y;
+    }
+    let enclosed = (area2 * 0.5).abs();
+    if enclosed < 0.30 * raw_w * raw_h {
+        return Err("incomplete_stroke: insufficient_enclosed_area".into());
+    }
+
+    // Pad by 24px and expand to at least 240x160, clipped cleanly to monitor bounds (supports negative origins).
+    let mon_x1 = mon.x as f64;
+    let mon_y1 = mon.y as f64;
+    let mon_x2 = mon_x1 + mon.logical_width as f64;
+    let mon_y2 = mon_y1 + mon.logical_height as f64;
+
+    let mut x1 = min_x - 24.0;
+    let mut y1 = min_y - 24.0;
+    let mut x2 = max_x + 24.0;
+    let mut y2 = max_y + 24.0;
+    if x2 - x1 < 240.0 {
+        let cx = (x1 + x2) * 0.5;
+        x1 = cx - 120.0;
+        x2 = cx + 120.0;
+    }
+    if y2 - y1 < 160.0 {
+        let cy = (y1 + y2) * 0.5;
+        y1 = cy - 80.0;
+        y2 = cy + 80.0;
+    }
+    x1 = x1.max(mon_x1).min(mon_x2 - 4.0);
+    y1 = y1.max(mon_y1).min(mon_y2 - 4.0);
+    x2 = x2.min(mon_x2).max(x1 + 4.0);
+    y2 = y2.min(mon_y2).max(y1 + 4.0);
+
+    Ok(SelectionRegion {
+        monitor: mon.name.clone(),
+        logical_bbox: LogicalRect {
+            x: x1.round(),
+            y: y1.round(),
+            w: (x2 - x1).round(),
+            h: (y2 - y1).round(),
+        },
+        point_count: points.len(),
+        path_length: path_len,
+        enclosed_area: enclosed,
+    })
 }
 
 fn classify_ocr_text(text: &str, px_h: f64) -> String {
@@ -407,11 +636,15 @@ pub fn build_error_highlights(session: &CaptureSession, max_results: usize) -> V
 }
 
 pub fn write_overlay_state(session: Option<&CaptureSession>) -> Result<(), String> {
+    write_overlay_state_with_visuals(session, &[])
+}
+
+pub fn write_overlay_state_with_visuals(session: Option<&CaptureSession>, visuals: &[VisualElement]) -> Result<(), String> {
     let dir = PathBuf::from("/tmp/opencode");
-    fs::create_dir_all(&dir).map_err(|e| format!("create overlay state dir failed: {e}"))?;
+    crate::presence::ensure_safe_ipc_dir(&dir)?;
     let payload = match session {
         Some(s) => serde_json::json!({
-            "active": !s.highlights.is_empty(),
+            "active": !s.highlights.is_empty() || !visuals.is_empty(),
             "capture_id": s.capture_id,
             "captured_at_ms": s.captured_at_ms,
             "ttl_ms": HIGHLIGHT_TTL_MS,
@@ -419,17 +652,24 @@ pub fn write_overlay_state(session: Option<&CaptureSession>) -> Result<(), Strin
             "monitor": s.geometry.monitor,
             "provider_status": s.provider_status,
             "highlights": s.highlights,
+            "visuals": visuals,
         }),
         None => serde_json::json!({
-            "active": false,
+            "active": !visuals.is_empty(),
             "capture_id": "",
-            "captured_at_ms": 0,
+            "captured_at_ms": now_ms(),
             "ttl_ms": HIGHLIGHT_TTL_MS,
-            "mode": "clear",
+            "mode": if visuals.is_empty() { "clear" } else { "visual" },
             "highlights": [],
+            "visuals": visuals,
         }),
     };
     let tmp = dir.join("aegis-overlay-state.json.tmp");
+    if let Ok(meta) = fs::symlink_metadata(&tmp) {
+        if meta.file_type().is_symlink() {
+            return Err("refusing symlink overlay temp file".into());
+        }
+    }
     fs::write(&tmp, serde_json::to_vec_pretty(&payload).map_err(|e| e.to_string())?)
         .map_err(|e| format!("write overlay temp failed: {e}"))?;
     #[cfg(unix)]
@@ -511,5 +751,34 @@ mod tests {
         assert!(is_session_stale(&sess, &mon, 1_000 + HIGHLIGHT_TTL_MS + 1));
         let moved = MonitorGeometry { x: 1920, ..mon };
         assert!(is_session_stale(&sess, &moved, 5_000));
+    }
+
+    #[test]
+    fn closed_loop_selection_accepts_circle_and_rejects_line() {
+        let mon = MonitorGeometry { name: "DP-1".into(), x: -1920, y: 0, logical_width: 1920, logical_height: 1080, scale: 1.0 };
+        let line: Vec<StrokePoint> = (0..10).map(|i| StrokePoint { x: -1800.0 + i as f64 * 20.0, y: 200.0, t: i as u64 }).collect();
+        assert!(classify_and_validate_loop(&line, &mon).is_err());
+
+        let circle: Vec<StrokePoint> = (0..=24).map(|i| {
+            let a = (i as f64 / 24.0) * std::f64::consts::TAU;
+            StrokePoint { x: -1000.0 + 80.0 * a.cos(), y: 400.0 + 60.0 * a.sin(), t: i as u64 }
+        }).collect();
+        let sel = classify_and_validate_loop(&circle, &mon).expect("closed loop should validate");
+        assert_eq!(sel.monitor, "DP-1");
+        assert!(sel.logical_bbox.x >= -1920.0 && sel.logical_bbox.w >= 160.0);
+    }
+
+    #[test]
+    fn shot_map_and_snap_rect_enforce_aspect_and_iou() {
+        let mon = MonitorGeometry { name: "eDP-1".into(), x: 0, y: 0, logical_width: 1920, logical_height: 1080, scale: 1.0 };
+        assert!(!shot_fits(1920.0, 1080.0, 1000, 1000));
+        let map = shot_map(&mon, 3840, 2160, false).expect("16:9 should fit");
+        assert_eq!(to_screen(&map, 1920.0, 1080.0), (960.0, 540.0));
+        let target = LogicalRect { x: 100.0, y: 100.0, w: 120.0, h: 40.0 };
+        let snapped = snap_rect(&target, &[
+            LogicalRect { x: 105.0, y: 102.0, w: 118.0, h: 38.0 },
+            LogicalRect { x: 800.0, y: 700.0, w: 50.0, h: 20.0 },
+        ]);
+        assert!(snapped.is_some());
     }
 }

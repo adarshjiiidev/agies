@@ -22,6 +22,13 @@ pub enum SidekickPresence {
     Thinking,
     ToolRunning,
     ScreenAnalyzing,
+    ScreenSelecting,
+    Drawing,
+    ScreenCapturing,
+    ScreenHighlighting,
+    ScreenExplaining,
+    AwaitingScreenInput,
+    Paused,
     Speaking,
     WaitingForUser,
     Leaving,
@@ -45,6 +52,13 @@ pub struct SidekickState {
     pub active_screen_capture_id: Option<String>,
     pub target_monitor: Option<String>,
     pub anchor_mode: String,
+    pub bubble_kind: Option<String>,
+    pub bubble_text: Option<String>,
+    pub tool_label: Option<String>,
+    pub cursor_x: Option<f64>,
+    pub cursor_y: Option<f64>,
+    pub fullscreen_app_active: bool,
+    pub selection_mode: String,
     pub last_activity_at_ms: u64,
 }
 
@@ -66,6 +80,13 @@ impl Default for SidekickState {
             active_screen_capture_id: None,
             target_monitor: None,
             anchor_mode: "active_monitor".into(),
+            bubble_kind: None,
+            bubble_text: None,
+            tool_label: None,
+            cursor_x: None,
+            cursor_y: None,
+            fullscreen_app_active: false,
+            selection_mode: "passive".into(),
             last_activity_at_ms: now_ms(),
         }
     }
@@ -140,8 +161,14 @@ impl PresenceManager {
                 | SidekickPresence::Thinking
                 | SidekickPresence::ToolRunning
                 | SidekickPresence::ScreenAnalyzing
+                | SidekickPresence::ScreenCapturing
+                | SidekickPresence::ScreenHighlighting
+                | SidekickPresence::ScreenExplaining
         );
-        st.waiting_for_approval = presence == SidekickPresence::WaitingForUser;
+        st.waiting_for_approval = matches!(
+            presence,
+            SidekickPresence::WaitingForUser | SidekickPresence::AwaitingScreenInput
+        );
         if let Some(r) = rms {
             st.rms_level = r.clamp(0.0, 1.0);
         } else if !st.listening {
@@ -194,12 +221,94 @@ impl PresenceManager {
         let _ = write_presence_file(&snap);
         true
     }
+
+    pub fn set_bubble(&self, kind: Option<String>, text: Option<String>) -> SidekickState {
+        let mut st = self.inner.lock().unwrap();
+        st.generation += 1;
+        st.bubble_kind = kind;
+        st.bubble_text = text.map(|s| s.chars().take(280).collect());
+        st.last_activity_at_ms = now_ms();
+        let snap = st.clone();
+        drop(st);
+        let _ = write_presence_file(&snap);
+        snap
+    }
+
+    pub fn set_selection_mode(&self, mode: &str, monitor: Option<String>) -> SidekickState {
+        let mut st = self.inner.lock().unwrap();
+        st.generation += 1;
+        st.selection_mode = mode.to_string();
+        if monitor.is_some() {
+            st.target_monitor = monitor;
+        }
+        st.visible = true;
+        st.presence = match mode {
+            "selecting" => SidekickPresence::ScreenSelecting,
+            "drawing" => SidekickPresence::Drawing,
+            "capturing" => SidekickPresence::ScreenCapturing,
+            _ => SidekickPresence::Idle,
+        };
+        st.working = mode == "capturing";
+        st.last_activity_at_ms = now_ms();
+        let snap = st.clone();
+        drop(st);
+        let _ = write_presence_file(&snap);
+        snap
+    }
+
+    pub fn set_cursor_pos(&self, x: Option<f64>, y: Option<f64>) -> SidekickState {
+        let mut st = self.inner.lock().unwrap();
+        st.cursor_x = x;
+        st.cursor_y = y;
+        let snap = st.clone();
+        drop(st);
+        let _ = write_presence_file(&snap);
+        snap
+    }
+
+    pub fn set_fullscreen_app(&self, active: bool) -> SidekickState {
+        let mut st = self.inner.lock().unwrap();
+        if st.fullscreen_app_active == active {
+            return st.clone();
+        }
+        st.fullscreen_app_active = active;
+        if active && st.presence != SidekickPresence::Hidden && !st.working && !st.listening {
+            st.presence = SidekickPresence::Paused;
+        } else if !active && st.presence == SidekickPresence::Paused {
+            st.presence = SidekickPresence::Idle;
+        }
+        let snap = st.clone();
+        drop(st);
+        let _ = write_presence_file(&snap);
+        snap
+    }
+}
+
+pub fn ensure_safe_ipc_dir(dir: &PathBuf) -> Result<(), String> {
+    if let Ok(meta) = fs::symlink_metadata(dir) {
+        if meta.file_type().is_symlink() {
+            return Err("refusing symlink IPC directory".into());
+        }
+    } else {
+        fs::create_dir_all(dir).map_err(|e| format!("create IPC dir failed: {e}"))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o700));
+        }
+    }
+    Ok(())
 }
 
 pub fn write_presence_file(state: &SidekickState) -> Result<(), String> {
     let dir = PathBuf::from("/tmp/opencode");
-    fs::create_dir_all(&dir).map_err(|e| format!("create presence dir failed: {e}"))?;
+    ensure_safe_ipc_dir(&dir)?;
     let tmp = dir.join("aegis-presence-state.json.tmp");
+    if let Ok(meta) = fs::symlink_metadata(&tmp) {
+        if meta.file_type().is_symlink() {
+            return Err("refusing symlink temp file".into());
+        }
+    }
     let bytes = serde_json::to_vec_pretty(state).map_err(|e| e.to_string())?;
     fs::write(&tmp, bytes).map_err(|e| format!("write presence temp failed: {e}"))?;
     #[cfg(unix)]
