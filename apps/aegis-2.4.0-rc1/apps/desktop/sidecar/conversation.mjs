@@ -7,7 +7,8 @@ import { analyzeScreenWithOcrFallback, routeScreenCommand } from './screen_visio
 const MAX_TURNS = 40;
 
 export class ConversationEngine {
-  constructor() {
+  constructor(secondBrain = null) {
+    this.secondBrain = secondBrain;
     this.turns = [];
     this.screenContext = null; // { capture_id, captured_at_ms, regions, last_targets }
   }
@@ -67,6 +68,67 @@ export class ConversationEngine {
           provider_status: providerState,
         });
         return { ok: true, state: 'IDLE', reply, turn, targets: [chosen], action: 'highlight', provider_status: providerState };
+      }
+    }
+
+    // Memory & Second-Brain commands (governed via FastAPI /api/v1/memory)
+    if (this.secondBrain) {
+      const remMatch = input.match(/^(?:remember(?:\s+this)?(?:\s+preference|\s+fact|\s+decision)?\s*[:,-]?\s+)(.+)$/i);
+      if (remMatch && remMatch[1]) {
+        try {
+          const saved = await this.secondBrain.remember({ content: remMatch[1], kind: low.includes('decision') ? 'fact' : 'preference' });
+          const reply = `Saved to governed AEGIS memory (${saved?.id || 'recorded'}): "${remMatch[1].trim()}"`;
+          const turn = this._pushTurn('assistant', reply, { state: 'IDLE', memory_id: saved?.id });
+          return { ok: true, state: 'IDLE', reply, turn, targets: [], action: 'memory_saved', provider_status: providerState };
+        } catch (e) {
+          const reply = `Could not save memory: ${String(e?.message || e)}`;
+          const turn = this._pushTurn('assistant', reply, { state: 'ERROR' });
+          return { ok: false, state: 'ERROR', reply, turn, targets: [], provider_status: providerState };
+        }
+      }
+      const forgetMatch = input.match(/^(?:forget|delete\s+memory)\s+([a-zA-Z0-9_-]{4,64})$/i);
+      if (forgetMatch && forgetMatch[1]) {
+        try {
+          await this.secondBrain.forget(forgetMatch[1]);
+          const reply = `Deleted memory ${forgetMatch[1]} from governed AEGIS storage.`;
+          const turn = this._pushTurn('assistant', reply, { state: 'IDLE' });
+          return { ok: true, state: 'IDLE', reply, turn, targets: [], provider_status: providerState };
+        } catch (e) {
+          const reply = `Could not delete memory: ${String(e?.message || e)}`;
+          const turn = this._pushTurn('assistant', reply, { state: 'ERROR' });
+          return { ok: false, state: 'ERROR', reply, turn, targets: [], provider_status: providerState };
+        }
+      }
+      if (low.includes('what do you remember') || low.includes('what do you know about')) {
+        try {
+          const q = low.includes('about me') ? '' : input.replace(/.*what do you (?:remember|know) about\s*/i, '').replace(/\?+$/, '').trim();
+          const res = await this.secondBrain.search(q, true, 10);
+          const mems = Array.isArray(res?.memories) ? res.memories : [];
+          const reply = mems.length
+            ? `Retrieved ${mems.length} governed memory item(s):\n` + mems.map((m) => `• [${m.id}] (${m.kind}) ${m.content}`).join('\n')
+            : 'No matching memories found in governed AEGIS storage.';
+          const turn = this._pushTurn('assistant', reply, { state: 'IDLE' });
+          return { ok: true, state: 'IDLE', reply, turn, targets: [], provider_status: providerState };
+        } catch (e) {
+          const reply = `Memory retrieval error: ${String(e?.message || e)}`;
+          const turn = this._pushTurn('assistant', reply, { state: 'ERROR' });
+          return { ok: false, state: 'ERROR', reply, turn, targets: [], provider_status: providerState };
+        }
+      }
+      if (low.includes('what projects') || low.includes('list projects')) {
+        try {
+          const res = await this.secondBrain.projects();
+          const projs = Array.isArray(res?.projects) ? res.projects : [];
+          const reply = projs.length
+            ? `AEGIS governed projects (${projs.length}): ` + projs.map((p) => `${p.name || p.id}`).join(', ')
+            : 'No projects registered in FastAPI authority.';
+          const turn = this._pushTurn('assistant', reply, { state: 'IDLE' });
+          return { ok: true, state: 'IDLE', reply, turn, targets: [], provider_status: providerState };
+        } catch (e) {
+          const reply = `Project lookup error: ${String(e?.message || e)}`;
+          const turn = this._pushTurn('assistant', reply, { state: 'ERROR' });
+          return { ok: false, state: 'ERROR', reply, turn, targets: [], provider_status: providerState };
+        }
       }
     }
 

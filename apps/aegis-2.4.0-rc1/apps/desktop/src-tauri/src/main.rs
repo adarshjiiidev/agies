@@ -309,7 +309,7 @@ fn screen_cancel(app: AppHandle) {
 
 #[tauri::command]
 fn sidecar_call(app: AppHandle, method: String, params: Value) -> Result<Value, String> {
-    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel" | "mcp/list" | "screen.status" | "screen.analyze" | "screen.find" | "screen.cancel" | "converse" | "converse.history" | "converse.clear" | "speech.status") {
+    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel" | "mcp/list" | "screen.status" | "screen.analyze" | "screen.find" | "screen.cancel" | "converse" | "converse.history" | "converse.clear" | "speech.status" | "memory.list" | "memory.remember" | "memory.correct" | "memory.forget" | "projects.list" | "agents.list") {
         return Err(format!("method '{method}' is not in the narrow sidecar allowlist"));
     }
     audit_native("native.sidecar_call", json!({"method":method,"no_content":true}));

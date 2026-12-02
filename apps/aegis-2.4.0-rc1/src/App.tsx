@@ -1236,7 +1236,10 @@ export function App() {
   const [popupInput, setPopupInput] = useState('');
   const [popupState, setPopupState] = useState<'IDLE' | 'LISTENING' | 'TRANSCRIBING' | 'CAPTURING_SCREEN' | 'OCR_PROCESSING' | 'THINKING' | 'SPEAKING' | 'INTERRUPTED' | 'ERROR' | 'PROVIDER_UNAVAILABLE'>('IDLE');
   const [audioRms, setAudioRms] = useState(0);
-  const [showPopupSettings, setShowPopupSettings] = useState(false);
+  const [popupTab, setPopupTab] = useState<'chat' | 'memory' | 'workspaces' | 'settings'>('chat');
+  const [popupMemories, setPopupMemories] = useState<Array<{ id: string; kind: string; content: string; trust?: string }>>([]);
+  const [memoryDraft, setMemoryDraft] = useState('');
+  const [popupProjects, setPopupProjects] = useState<Array<{ id: string; name?: string }>>([]);
   const [popupMessages, setPopupMessages] = useState<Array<{ id: string; role: 'user' | 'assistant'; text: string; evidence?: string }>>([
     { id: 'init-0', role: 'assistant', text: 'Jarvis companion ready. Ask about your screen, search visible text, or hold Mic / Ctrl+Alt+Space to test PipeWire capture.' },
   ]);
@@ -1370,6 +1373,32 @@ export function App() {
 
     const hideCompanion = () => { void tauriInvoke('hide_surface', { label: 'compact' }).catch(() => {}); };
     const openExpanded = () => { void tauriInvoke('open_surface', { surface: 'main' }).catch(() => { window.location.href = '/'; }); };
+    const loadMemories = async () => {
+      try {
+        const res = await tauriInvoke('sidecar_call', { method: 'memory.list', params: { query: '' } }) as { memories?: typeof popupMemories };
+        setPopupMemories(Array.isArray(res?.memories) ? res.memories : []);
+      } catch {}
+    };
+    const saveMemoryDraft = async () => {
+      if (!memoryDraft.trim()) return;
+      try {
+        await tauriInvoke('sidecar_call', { method: 'memory.remember', params: { content: memoryDraft.trim(), kind: 'preference' } });
+        setMemoryDraft('');
+        await loadMemories();
+      } catch (e) {
+        appendMsg('assistant', `Memory error: ${String(e)}`);
+      }
+    };
+    const deleteMemoryItem = async (id: string) => {
+      await tauriInvoke('sidecar_call', { method: 'memory.forget', params: { id } }).catch(() => {});
+      await loadMemories();
+    };
+    const loadProjects = async () => {
+      try {
+        const res = await tauriInvoke('sidecar_call', { method: 'projects.list', params: {} }) as { projects?: typeof popupProjects };
+        setPopupProjects(Array.isArray(res?.projects) ? res.projects : []);
+      } catch {}
+    };
 
     return (
       <div
@@ -1386,8 +1415,11 @@ export function App() {
             {activeCapture && <span className="j-badge">SCREEN</span>}
           </div>
           <div style={{ display: 'flex', gap: 4 }}>
-            <button className="j-btn" onClick={() => setShowPopupSettings((s) => !s)}>Settings</button>
-            <button className="j-btn" onClick={openExpanded}>Expand</button>
+            <button className="j-btn" onClick={() => setPopupTab('chat')}>Chat</button>
+            <button className="j-btn" onClick={() => { setPopupTab('memory'); void loadMemories(); }}>Memory</button>
+            <button className="j-btn" onClick={() => { setPopupTab('workspaces'); void loadProjects(); }}>Work</button>
+            <button className="j-btn" onClick={() => setPopupTab('settings')}>Settings</button>
+            <button className="j-btn" onClick={openExpanded} title="Open full workspace">Expand</button>
             <button className="j-btn" onClick={hideCompanion} title="Alt+Space / Esc">Hide</button>
           </div>
         </div>
@@ -1408,7 +1440,34 @@ export function App() {
           </div>
         </div>
 
-        {showPopupSettings ? (
+        {popupTab === 'memory' ? (
+          <div style={{ padding: 10, overflowY: 'auto', display: 'grid', gap: 6, fontSize: 11, alignContent: 'start' }}>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input className="j-input" style={{ flex: 1 }} placeholder="Save preference or fact to governed memory..." value={memoryDraft} onChange={(e) => setMemoryDraft(e.target.value)} />
+              <button className="j-btn" onClick={() => void saveMemoryDraft()}>Save</button>
+            </div>
+            {popupMemories.length === 0 ? (
+              <div className="j-muted">No governed memories loaded. Type "Remember ..." in Chat or add above.</div>
+            ) : popupMemories.map((m) => (
+              <div key={m.id} className="j-card" style={{ padding: 6, display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                <div><strong>[{m.kind}]</strong> {m.content}</div>
+                <button className="j-btn" onClick={() => void deleteMemoryItem(m.id)}>Del</button>
+              </div>
+            ))}
+          </div>
+        ) : popupTab === 'workspaces' ? (
+          <div style={{ padding: 10, overflowY: 'auto', display: 'grid', gap: 6, fontSize: 11, alignContent: 'start' }}>
+            <div className="j-card" style={{ padding: 8 }}>
+              <strong>Governed Projects ({popupProjects.length})</strong>
+              <div className="j-muted">{popupProjects.map((p) => p.name || p.id).join(', ') || 'None loaded'}</div>
+            </div>
+            <div className="j-card" style={{ padding: 8 }}>
+              <strong>Workspaces & Safety Policies</strong>
+              <div className="j-muted">Engineering · Research · Learning · Robotics: SIMULATED_ONLY_NOT_PHYSICAL · Finance: autoTradingAllowed=false · Omniswarm: {state.omniswarm.workforceSize} defined / 0 active</div>
+              <button className="j-btn" style={{ marginTop: 6 }} onClick={openExpanded}>Open Full Workspaces</button>
+            </div>
+          </div>
+        ) : popupTab === 'settings' ? (
           <div style={{ padding: 10, overflowY: 'auto', display: 'grid', gap: 6, fontSize: 11 }}>
             <div className="j-card" style={{ padding: 8 }}>
               <strong>Audio & Voice</strong>
@@ -1430,7 +1489,7 @@ export function App() {
             {popupMessages.map((m) => (
               <div key={m.id} className="j-card" style={{ padding: '6px 8px', borderColor: m.role === 'user' ? 'var(--accent)' : undefined }}>
                 <div className="j-kicker" style={{ fontSize: 10 }}>{m.role === 'user' ? 'YOU' : 'JARVIS'}</div>
-                <div style={{ fontSize: 12 }}>{m.text}</div>
+                <div style={{ fontSize: 12, whiteSpace: 'pre-wrap' }}>{m.text}</div>
                 {m.evidence && <div className="j-muted" style={{ fontSize: 10, marginTop: 2 }}>{m.evidence}</div>}
               </div>
             ))}

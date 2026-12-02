@@ -12,9 +12,11 @@ import { McpSupervisor } from './mcp-supervisor.mjs';
 import { analyzeScreenWithOcrFallback } from './screen_vision.mjs';
 import { ConversationEngine } from './conversation.mjs';
 import { speechStatus } from './speech.mjs';
+import { SecondBrainAdapter } from './second_brain.mjs';
 
 const mcp = new McpSupervisor([]);
-const conversation = new ConversationEngine();
+const secondBrain = new SecondBrainAdapter(httpJson);
+const conversation = new ConversationEngine(secondBrain);
 
 const API = (process.env.AEGIS_API_URL || 'http://127.0.0.1:8770').replace(/\/$/, '');
 const DATA = process.env.AEGIS_DATA_DIR || path.resolve(process.cwd(), '../../../..', '.aegis');
@@ -179,6 +181,24 @@ async function handleRequest(msg) {
         break;
       case 'speech.status':
         result = { ok: true, ...speechStatus() };
+        break;
+      case 'memory.list':
+        result = await secondBrain.search(params.query || '', params.includeCandidates ?? true, params.limit || 25);
+        break;
+      case 'memory.remember':
+        result = await secondBrain.remember({ content: params.content, kind: params.kind || 'preference' });
+        break;
+      case 'memory.correct':
+        result = await secondBrain.correct(params.id, params.corrected_content);
+        break;
+      case 'memory.forget':
+        result = await secondBrain.forget(params.id);
+        break;
+      case 'projects.list':
+        result = await secondBrain.projects();
+        break;
+      case 'agents.list':
+        result = await secondBrain.agents();
         break;
       default: throw new Error(`method '${method}' is not in the allowlist`);
     }
