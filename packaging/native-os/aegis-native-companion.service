@@ -1,0 +1,17 @@
+[Unit]
+Description=AEGIS Native OS Companion (Tauri v2 + Governed Stdio Sidecar)
+After=graphical-session.target aegis-2.4.0-rc1.service
+Wants=aegis-2.4.0-rc1.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/aegis-native-companion
+Restart=on-failure
+RestartSec=3
+Environment=AEGIS_API_URL=http://127.0.0.1:8770
+# Single autostart mechanism: do NOT also install an XDG autostart .desktop file.
+# Never binds network listeners; never touches port 8765.
+
+[Install]
+WantedBy=graphical-session.target

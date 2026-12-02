@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# AEGIS 2.4.1-native-runtime launcher (prepared; does not touch 127.0.0.1:8765).
+# Loopback authority only. No secrets embedded.
+set -euo pipefail
+
+REPO_ROOT="${AEGIS_REPO_ROOT:-/home/adarshjii/Projects/agies}"
+BIN_RELEASE="$REPO_ROOT/apps/aegis-2.4.0-rc1/apps/desktop/src-tauri/target/release/aegis-desktop"
+APPIMAGE="$REPO_ROOT/apps/aegis-2.4.0-rc1/apps/desktop/src-tauri/target/release/bundle/appimage/AEGIS Personal Intelligence & Engineering OS_2.4.1_amd64.AppImage"
+
+export AEGIS_API_URL="${AEGIS_API_URL:-http://127.0.0.1:8770}"
+export AEGIS_DATA_DIR="${AEGIS_DATA_DIR:-$REPO_ROOT/.aegis}"
+
+if [ -x "$BIN_RELEASE" ]; then
+  exec "$BIN_RELEASE" "$@"
+elif [ -x "$APPIMAGE" ]; then
+  exec "$APPIMAGE" "$@"
+else
+  echo "[aegis-native-companion] native binary not found at $BIN_RELEASE or $APPIMAGE" >&2
+  exit 1
+fi

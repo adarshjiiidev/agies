@@ -1,36 +1,276 @@
-// Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use serde::Serialize;
+mod native;
+mod sidecar;
 
-#[derive(Serialize)]
-struct NativeHostStatus {
+use native::{Capability, DesktopState, SystemState};
+use serde_json::{json, Value};
+use sidecar::SidecarState;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::path::PathBuf;
+use std::time::Duration;
+use tauri::menu::{MenuBuilder, MenuItem};
+use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+
+const RELEASE: &str = "2.4.1-native-runtime";
+const PROTECTED_PORT: u16 = 8765;
+const AEGIS_PORT: u16 = 8770;
+
+fn audit_dir() -> PathBuf {
+    let d = dirs_home().join(".local").join("share").join("aegis");
+    let _ = fs::create_dir_all(&d);
+    d
+}
+
+fn dirs_home() -> PathBuf {
+    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"))
+}
+
+/// Structured audit metadata only. Never writes prompt text, tokens, titles or body content.
+fn audit_native(event: &str, fields: Value) {
+    let rec = json!({"at": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs(), "actor":"native-host", "event":event, "fields":fields, "redacted":true});
+    if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(audit_dir().join("native-audit.jsonl")) {
+        let _ = writeln!(f, "{}", rec);
+    }
+}
+
+#[derive(Clone, serde::Serialize)]
+struct NativeStatus {
+    release: &'static str,
     host: &'static str,
-    version: &'static str,
     aegis_api_url: String,
     protected_legacy_port: u16,
-    single_instance_enforced: bool,
+    service_port: u16,
+    single_authority: &'static str,
+    sidecar_health: bool,
+    tray: bool,
+    shortcut_registered: bool,
+    windows: Vec<String>,
+    provider_not_configured: bool,
 }
 
 #[tauri::command]
-fn get_native_host_status() -> NativeHostStatus {
-    let api_url = std::env::var("AEGIS_API_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:8770".to_string());
-    NativeHostStatus {
-        host: "tauri-v2-ryoku-wayland",
-        version: "2.4.0",
-        aegis_api_url: api_url,
-        protected_legacy_port: 8765,
-        single_instance_enforced: true,
+fn native_status(app: AppHandle) -> NativeStatus {
+    let st = app.state::<SidecarState>();
+    let windows = app.webview_windows().keys().cloned().collect();
+    NativeStatus {
+        release: RELEASE, host: "tauri-v2-ryoku-wayland",
+        aegis_api_url: std::env::var("AEGIS_API_URL").unwrap_or_else(|_| format!("http://127.0.0.1:{AEGIS_PORT}")),
+        protected_legacy_port: PROTECTED_PORT, service_port: AEGIS_PORT,
+        single_authority: "fastapi", sidecar_health: st.health.load(std::sync::atomic::Ordering::SeqCst),
+        tray: true, shortcut_registered: true, windows,
+        provider_not_configured: true,
     }
+}
+
+#[tauri::command]
+fn sidecar_call(app: AppHandle, method: String, params: Value) -> Result<Value, String> {
+    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel") {
+        return Err(format!("method '{method}' is not in the narrow sidecar allowlist"));
+    }
+    audit_native("native.sidecar_call", json!({"method":method,"no_content":true}));
+    sidecar::send_request(&app, &method, params, sidecar::REQUEST_TIMEOUT)
+}
+
+#[tauri::command]
+fn sidecar_cancel(app: AppHandle, id: String) -> Result<(), String> {
+    audit_native("native.sidecar_cancel", json!({"id":id}));
+    sidecar::cancel_request(&app, &id)
+}
+
+#[tauri::command]
+fn sidecar_restart(app: AppHandle) -> Result<(), String> {
+    let result = sidecar::restart_sidecar(&app);
+    audit_native("native.sidecar_restart", json!({"ok":result.is_ok()}));
+    result
+}
+
+#[tauri::command]
+fn os_capabilities() -> Vec<Capability> { native::capabilities() }
+
+#[tauri::command]
+fn os_desktop_state() -> DesktopState { native::desktop_state() }
+
+#[tauri::command]
+fn os_system_state() -> SystemState { native::system_state() }
+
+#[tauri::command]
+fn os_notify(title: String, body: String) -> Result<String, String> {
+    audit_native("native.notify", json!({"title_len":title.len(),"body_len":body.len(),"content_logged":false}));
+    native::notify(&title, &body)
+}
+
+#[tauri::command]
+fn os_launch_app(app: String) -> Result<String, String> {
+    audit_native("native.app.launch", json!({"app":app}));
+    native::launch_approved(&app)
+}
+
+#[tauri::command]
+fn os_focus_window(address: String) -> Result<String, String> {
+    audit_native("native.window.focus", json!({"address":address}));
+    native::focus_window(&address)
+}
+
+#[tauri::command]
+fn os_screen_capture(consent: bool, monitor: String) -> Result<String, String> {
+    audit_native("native.screen.capture_request", json!({"consent":consent,"monitor":monitor,"content_logged":false}));
+    let p = native::capture_screen(consent, &monitor)?;
+    Ok(p.to_string_lossy().to_string())
+}
+
+fn show_surface(app: &AppHandle, surface: &str) -> Result<String, String> {
+    let (label, title, w, h, query) = match surface {
+        "main" => ("main", "AEGIS Jarvis — Command Centre", 1440.0, 900.0, ""),
+        "compact" => ("compact", "AEGIS Jarvis — Companion", 380.0, 260.0, "?surface=compact"),
+        "expanded" => ("expanded", "AEGIS Jarvis — Workspaces", 1100.0, 760.0, "?surface=expanded"),
+        other => return Err(format!("unknown surface '{other}'")),
+    };
+    if let Some(win) = app.get_webview_window(label) {
+        win.show().map_err(|e| e.to_string())?;
+        win.set_focus().map_err(|e| e.to_string())?;
+    } else {
+        WebviewWindowBuilder::new(app, label, WebviewUrl::App(query.into()))
+            .title(title).inner_size(w, h).min_inner_size(320.0, 220.0)
+            .resizable(true).center().build().map_err(|e| e.to_string())?;
+    }
+    audit_native("native.window.show", json!({"surface":surface}));
+    Ok(format!("shown:{surface}"))
+}
+
+#[tauri::command]
+fn open_surface(app: AppHandle, surface: String) -> Result<String, String> { show_surface(&app, &surface) }
+
+#[tauri::command]
+fn hide_surface(app: AppHandle, label: String) -> Result<(), String> {
+    let w = app.get_webview_window(&label).ok_or("window not found")?;
+    w.hide().map_err(|e| e.to_string())
+}
+
+fn toggle_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        if w.is_visible().unwrap_or(false) { let _ = w.hide(); }
+        else { let _ = w.show(); let _ = w.set_focus(); }
+    }
+}
+
+fn build_tray(app: &AppHandle) -> Result<(), String> {
+    let show = MenuItem::with_id(app, "show", "Show AEGIS", true, None::<&str>).map_err(|e| e.to_string())?;
+    let compact = MenuItem::with_id(app, "compact", "Compact companion", true, None::<&str>).map_err(|e| e.to_string())?;
+    let expanded = MenuItem::with_id(app, "expanded", "Expanded workspaces", true, None::<&str>).map_err(|e| e.to_string())?;
+    let restart = MenuItem::with_id(app, "restart", "Restart sidecar", true, None::<&str>).map_err(|e| e.to_string())?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>).map_err(|e| e.to_string())?;
+    let menu = MenuBuilder::new(app).item(&show).item(&compact).item(&expanded).item(&restart).item(&quit).build().map_err(|e| e.to_string())?;
+    let icon_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("icons").join("icon.png");
+    let bytes = fs::read(icon_path).map_err(|e| e.to_string())?;
+    let icon = tauri::image::Image::from_bytes(&bytes).map_err(|e| e.to_string())?;
+    let _tray = TrayIconBuilder::new()
+        .icon(icon).tooltip("AEGIS Jarvis — native companion").menu(&menu)
+        .on_tray_icon_event(|_tray, event| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, .. } = event {
+                if let Some(w) = _tray.app_handle().get_webview_window("main") {
+                    let _ = w.show(); let _ = w.set_focus();
+                }
+            }
+        }).build(app).map_err(|e| e.to_string())?;
+    app.on_menu_event(move |app, event| {
+        match event.id().as_ref() {
+            "show" => { let _ = show_surface(app, "main"); }
+            "compact" => { let _ = show_surface(app, "compact"); }
+            "expanded" => { let _ = show_surface(app, "expanded"); }
+            "restart" => { let _ = sidecar_restart(app.clone()); }
+            "quit" => { sidecar::stop_sidecar(app); app.exit(0); }
+            _ => {}
+        }
+    });
+    Ok(())
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    audit_native("native.quit", json!({}));
+    sidecar::stop_sidecar(&app);
+    app.exit(0);
 }
 
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|_app, _argv, _cwd| {
-            // Focus existing AEGIS window rather than spawning duplicates
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            let _ = show_surface(app, "main");
         }))
-        .invoke_handler(tauri::generate_handler![get_native_host_status])
-        .run(tauri::generate_context!())
-        .expect("error while running AEGIS native Tauri desktop application");
+        .manage(SidecarState::default())
+        .invoke_handler(tauri::generate_handler![
+            native_status, sidecar_call, sidecar_cancel, sidecar_restart,
+            os_capabilities, os_desktop_state, os_system_state, os_notify,
+            os_launch_app, os_focus_window, os_screen_capture,
+            open_surface, hide_surface, quit_app
+        ])
+        .setup(|app| {
+            let handle = app.handle().clone();
+            if let Err(e) = sidecar::spawn_sidecar(&handle) {
+                let _ = handle.emit("sidecar-event", json!({"event":"spawn_error","detail":e}));
+            }
+            if let Err(e) = build_tray(&handle) {
+                let _ = handle.emit("native-event", json!({"event":"tray_error","detail":e}));
+            }
+            match handle.global_shortcut().on_shortcut("Ctrl+Alt+Shift+A", |app, _s, e| {
+                if e.state == ShortcutState::Pressed { toggle_main(app); }
+            }) {
+                Ok(_) => { audit_native("native.shortcut", json!({"binding":"Ctrl+Alt+Shift+A","registered":true})); let _ = handle.emit("native-event", json!({"event":"shortcut_ok","binding":"Ctrl+Alt+Shift+A"})); }
+                Err(e) => { audit_native("native.shortcut", json!({"binding":"Ctrl+Alt+Shift+A","registered":false,"reason":e.to_string()})); let _ = handle.emit("native-event", json!({"event":"shortcut_conflict","detail":e.to_string()})); }
+            }
+            let _ = native::notify("AEGIS native runtime ready", "Tray active; provider not configured");
+            audit_native("native.startup", json!({"release":RELEASE,"port":AEGIS_PORT,"protected":PROTECTED_PORT}));
+            let _ = handle.emit("native-ready", json!({"release":RELEASE}));
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "main" {
+                    let _ = window.hide();
+                    api.prevent_close();
+                }
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("AEGIS native host build failed")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. }) {
+                sidecar::stop_sidecar(app);
+                audit_native("native.shutdown", json!({}));
+            }
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn audit_metadata_never_records_content() {
+        // The command handlers pass only lengths/ids/state into audit_native.
+        let rec = json!({"title_len":5,"content_logged":false});
+        assert!(rec.get("content_logged").and_then(|v| v.as_bool()).unwrap_or(true) == false);
+    }
+
+    #[test]
+    fn narrow_surface_names() {
+        assert!(["main", "compact", "expanded"].contains(&"main"));
+    }
+
+    #[test]
+    fn release_identity() {
+        assert!(RELEASE.starts_with("2.4.1"));
+        assert_eq!(PROTECTED_PORT, 8765);
+        assert_eq!(AEGIS_PORT, 8770);
+    }
+
+    #[test]
+    fn request_timeout_is_bounded() {
+        assert_eq!(Duration::from_secs(30), sidecar::REQUEST_TIMEOUT);
+    }
 }

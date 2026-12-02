@@ -1230,6 +1230,42 @@ export function App() {
     { id: 'governance', label: 'L5 Approvals & Audit', badge: pendingApprovals },
   ];
 
+  // Native companion surfaces: compact window rendered as a small Jarvis orb,
+  // with honest unavailable states. No token, no local model, no fake replies.
+  const nativeSurface = new URLSearchParams(window.location.search).get('surface');
+  if (nativeSurface === 'compact') {
+    return (
+      <div className="j-shell" data-surface="compact" style={{ minHeight: '100vh' }}>
+        <div className="j-topbar" style={{ padding: '6px 10px' }}>
+          <div className="j-brand">
+            <span className="j-led" aria-hidden="true" />
+            <h1 className="j-brand-title" style={{ fontSize: 16 }}>JARVIS</h1>
+            <span className="j-badge">COMPANION</span>
+          </div>
+          <span className="j-status" data-state="not-configured">provider_not_configured</span>
+        </div>
+        <div style={{ padding: 12, display: 'grid', gap: 10 }}>
+          <div className="j-card" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: 8 }}>
+            <div className="j-orb-shell">
+              <JarvisDitherAvatar look={state.jarvis.look} size="small" width={72} height={56} busy={state.jarvis.busy} actTrigger={avatarAct} />
+            </div>
+            <div>
+              <p className="j-kicker">{state.jarvis.status.text}</p>
+              <p className="j-muted">{state.ryoku.compositor} · no local model · cloud provider disabled</p>
+            </div>
+          </div>
+          <input className="j-input" aria-label="Ask Jarvis" placeholder="Assistant unavailable: provider_not_configured" disabled />
+          <div className="j-row">
+            <button className="j-btn" disabled title="Requires explicit authorization">Focus app</button>
+            <button className="j-btn" disabled title="Wayland permission required">Capture screen</button>
+            <a className="j-btn" href="/">Full workspace</a>
+          </div>
+          <p className="j-muted">Defined agents {state.omniswarm.workforceSize} · active workers 0 · Memory: governed FastAPI · Audit {auditVerification.valid ? 'VALID' : 'BROKEN'}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="j-shell">
       {/* ================================================================= */}

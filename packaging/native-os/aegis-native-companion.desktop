@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AEGIS Native Companion
+Comment=AEGIS Personal Intelligence & Engineering OS (Jarvis Native Host)
+Exec=%h/.local/bin/aegis-native-companion
+Icon=aegis
+Terminal=false
+Categories=Utility;Development;
+StartupWMClass=aegis-desktop
