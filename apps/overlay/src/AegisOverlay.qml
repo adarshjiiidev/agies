@@ -17,6 +17,12 @@ ShellRoot {
 
     JarvisTheme { id: theme }
 
+    SidekickPresence {
+        id: sidekickPresence
+        theme: theme
+        monoFont: martian.name
+    }
+
     HighlightLayer {
         id: highlightLayer
         theme: theme

@@ -4,6 +4,7 @@ mod audio;
 mod hyprland;
 mod native;
 mod portal;
+mod presence;
 mod screen_intel;
 mod sidecar;
 
@@ -82,6 +83,8 @@ fn spawn_audio_rms_emitter(app: AppHandle, path: PathBuf) {
         while app.state::<audio::AudioState>().recording.load(std::sync::atomic::Ordering::SeqCst) {
             let rms = audio::measure_wav_tail_rms(&path);
             let _ = app.emit("audio-level", json!({"rms": rms}));
+            let snap = app.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::Listening, Some(rms));
+            let _ = app.emit("presence-state", &snap);
             std::thread::sleep(Duration::from_millis(120));
         }
         let _ = app.emit("audio-level", json!({"rms": 0.0}));
@@ -93,6 +96,8 @@ fn audio_start_capture(app: AppHandle, consent: bool, device_id: Option<String>,
     audio::stop_playback(&app.state::<audio::AudioState>());
     audit_native("native.audio.capture_start", json!({"consent":consent,"content_logged":false}));
     let path = audio::start_capture(&app.state::<audio::AudioState>(), consent, device_id.as_deref(), max_duration_secs.unwrap_or(30))?;
+    let snap = app.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::Listening, Some(0.0));
+    let _ = app.emit("presence-state", &snap);
     let _ = app.emit("audio-event", json!({"event":"listening_started"}));
     spawn_audio_rms_emitter(app, PathBuf::from(&path));
     Ok(path)
@@ -102,6 +107,8 @@ fn audio_start_capture(app: AppHandle, consent: bool, device_id: Option<String>,
 fn audio_stop_capture(app: AppHandle, discard: Option<bool>) -> Result<audio::CaptureResult, String> {
     let res = audio::stop_capture(&app.state::<audio::AudioState>(), discard.unwrap_or(false))?;
     audit_native("native.audio.capture_stop", json!({"bytes":res.bytes,"empty":res.empty,"content_logged":false}));
+    let snap = app.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::Idle, Some(0.0));
+    let _ = app.emit("presence-state", &snap);
     let _ = app.emit("audio-event", json!({"event":"listening_stopped","path":res.path,"bytes":res.bytes,"duration_ms":res.duration_ms,"empty":res.empty,"stt_status":res.stt_status}));
     Ok(res)
 }
@@ -206,11 +213,15 @@ fn screen_capture_and_ocr(app: AppHandle, consent: bool, interactive: Option<boo
     let st = app.state::<screen_intel::ScreenIntelState>();
     st.cancelled.store(false, std::sync::atomic::Ordering::SeqCst);
     *st.last_status.lock().unwrap() = "capturing".into();
+    let snap_p = app.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::ScreenAnalyzing, None);
+    let _ = app.emit("presence-state", &snap_p);
 
     let script = portal_script_path(&app)?;
     let cap = portal::capture_via_portal(&script, consent, interactive.unwrap_or(true))?;
     if !cap.ok {
         *st.last_status.lock().unwrap() = cap.status.clone();
+        let snap_idle = app.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::Idle, None);
+        let _ = app.emit("presence-state", &snap_idle);
         return Err(cap.status);
     }
     if st.cancelled.load(std::sync::atomic::Ordering::SeqCst) {
@@ -249,6 +260,8 @@ fn screen_capture_and_ocr(app: AppHandle, consent: bool, interactive: Option<boo
     *st.current.lock().unwrap() = Some(sess.clone());
     *st.last_status.lock().unwrap() = "complete".into();
     let _ = screen_intel::write_overlay_state(Some(&sess));
+    let snap_idle = app.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::Idle, None);
+    let _ = app.emit("presence-state", &snap_idle);
     audit_native("native.screen.capture_ocr", json!({"regions":sess.regions.len(),"redactions":redaction_count,"content_logged":false}));
     Ok(sess)
 }
@@ -379,6 +392,10 @@ fn show_surface(app: &AppHandle, surface: &str) -> Result<String, String> {
             .always_on_top(on_top)
             .resizable(true).center().build().map_err(|e| e.to_string())?;
     }
+    if surface == "compact" {
+        let snap = app.state::<presence::PresenceManager>().set_popup_visible(true);
+        let _ = app.emit("presence-state", &snap);
+    }
     audit_native("native.window.show", json!({"surface":surface}));
     Ok(format!("shown:{surface}"))
 }
@@ -387,11 +404,25 @@ fn toggle_compact(app: &AppHandle) -> Result<String, String> {
     if let Some(w) = app.get_webview_window("compact") {
         if w.is_visible().unwrap_or(false) {
             w.hide().map_err(|e| e.to_string())?;
+            let snap = app.state::<presence::PresenceManager>().set_popup_visible(false);
+            let _ = app.emit("presence-state", &snap);
             audit_native("native.window.hide", json!({"surface":"compact"}));
             return Ok("hidden:compact".into());
         }
     }
     show_surface(app, "compact")
+}
+
+#[tauri::command]
+fn presence_get(app: AppHandle) -> presence::SidekickState {
+    app.state::<presence::PresenceManager>().snapshot()
+}
+
+#[tauri::command]
+fn presence_set(app: AppHandle, state: presence::SidekickPresence, rms: Option<f32>) -> presence::SidekickState {
+    let snap = app.state::<presence::PresenceManager>().set_presence(state, rms);
+    let _ = app.emit("presence-state", &snap);
+    snap
 }
 
 pub fn ctl_socket_path() -> PathBuf {
@@ -402,7 +433,22 @@ pub fn ctl_socket_path() -> PathBuf {
 }
 
 pub fn is_valid_ctl_command(cmd: &str) -> bool {
-    matches!(cmd, "toggle" | "show" | "hide" | "show-main" | "status" | "ptt-start" | "ptt-stop" | "interrupt")
+    matches!(
+        cmd,
+        "toggle"
+            | "show"
+            | "hide"
+            | "show-main"
+            | "status"
+            | "ptt-start"
+            | "ptt-stop"
+            | "interrupt"
+            | "summon"
+            | "dismiss"
+            | "panel"
+            | "screen"
+            | "clear"
+    )
 }
 
 #[cfg(unix)]
@@ -414,7 +460,7 @@ fn run_ctl_client(cmd: &str) -> i32 {
     let sock = ctl_socket_path();
     let mut stream = match UnixStream::connect(&sock) {
         Ok(s) => s,
-        Err(_) if matches!(cmd, "toggle" | "show" | "show-main") => {
+        Err(_) if matches!(cmd, "toggle" | "show" | "show-main" | "summon" | "panel") => {
             let _ = std::process::Command::new("systemctl")
                 .args(["--user", "start", "aegis-native-companion.service"])
                 .status();
@@ -484,14 +530,42 @@ fn start_ctl_listener(app: AppHandle) {
                         if let Some(w) = app2.get_webview_window("compact") {
                             let _ = w.hide();
                         }
+                        let snap = app2.state::<presence::PresenceManager>().set_popup_visible(false);
+                        let _ = app2.emit("presence-state", &snap);
                         Ok(json!({"ok":true,"action":"hidden:compact"}))
+                    }
+                    "summon" => {
+                        let snap = app2.state::<presence::PresenceManager>().summon(None);
+                        let _ = app2.emit("presence-state", &snap);
+                        show_surface(&app2, "compact").map(|s| json!({"ok":true,"action":s,"presence":snap.presence}))
+                    }
+                    "dismiss" => {
+                        if let Some(w) = app2.get_webview_window("compact") {
+                            let _ = w.hide();
+                        }
+                        let snap = app2.state::<presence::PresenceManager>().dismiss();
+                        let _ = app2.emit("presence-state", &snap);
+                        Ok(json!({"ok":true,"action":"dismissed","presence":snap.presence}))
+                    }
+                    "panel" => show_surface(&app2, "expanded").map(|s| json!({"ok":true,"action":s})),
+                    "screen" => {
+                        let _ = show_surface(&app2, "compact");
+                        let _ = app2.emit("ctl-action", json!({"action":"screen"}));
+                        Ok(json!({"ok":true,"action":"screen_requested"}))
+                    }
+                    "clear" => {
+                        let _ = screen_highlight_clear(app2.clone());
+                        let snap = app2.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::Idle, None);
+                        let _ = app2.emit("presence-state", &snap);
+                        Ok(json!({"ok":true,"action":"cleared"}))
                     }
                     "show-main" => show_surface(&app2, "main").map(|s| json!({"ok":true,"action":s})),
                     "status" => {
                         let cv = app2.get_webview_window("compact").and_then(|w| w.is_visible().ok()).unwrap_or(false);
                         let mv = app2.get_webview_window("main").and_then(|w| w.is_visible().ok()).unwrap_or(false);
                         let rec = app2.state::<audio::AudioState>().recording.load(std::sync::atomic::Ordering::SeqCst);
-                        Ok(json!({"ok":true,"pid":std::process::id(),"compact_visible":cv,"main_visible":mv,"recording":rec}))
+                        let presence = app2.state::<presence::PresenceManager>().snapshot();
+                        Ok(json!({"ok":true,"pid":std::process::id(),"compact_visible":cv,"main_visible":mv,"recording":rec,"presence":presence}))
                     }
                     "ptt-start" => {
                         let _ = show_surface(&app2, "compact");
@@ -507,6 +581,8 @@ fn start_ctl_listener(app: AppHandle) {
                         audio::stop_playback(&st);
                         let _ = audio::stop_capture(&st, true);
                         screen_cancel(app2.clone());
+                        let snap = app2.state::<presence::PresenceManager>().set_presence(presence::SidekickPresence::Idle, None);
+                        let _ = app2.emit("presence-state", &snap);
                         let _ = app2.emit("conversation-interrupted", json!({"interrupted":true}));
                         Ok(json!({"ok":true,"action":"interrupted"}))
                     }
@@ -594,6 +670,7 @@ fn main() {
         .manage(SidecarState::default())
         .manage(audio::AudioState::default())
         .manage(screen_intel::ScreenIntelState::default())
+        .manage(presence::PresenceManager::default())
         .invoke_handler(tauri::generate_handler![
             native_status, sidecar_call, sidecar_cancel, sidecar_restart,
             os_capabilities, os_desktop_state, os_system_state, os_notify,
@@ -606,10 +683,13 @@ fn main() {
             hyprland_input_action, hyprland_visual_guide,
             screen_status, screen_capture_and_ocr, screen_find,
             screen_highlight_errors, screen_highlight_clear, screen_cancel,
+            presence_get, presence_set,
             open_surface, hide_surface, quit_app
         ])
         .setup(|app| {
             let handle = app.handle().clone();
+            let initial_presence = handle.state::<presence::PresenceManager>().snapshot();
+            let _ = presence::write_presence_file(&initial_presence);
             #[cfg(unix)]
             start_ctl_listener(handle.clone());
             if let Err(e) = sidecar::spawn_sidecar(&handle) {
@@ -633,6 +713,10 @@ fn main() {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if matches!(window.label(), "main" | "compact") {
                     let _ = window.hide();
+                    if window.label() == "compact" {
+                        let snap = window.app_handle().state::<presence::PresenceManager>().set_popup_visible(false);
+                        let _ = window.app_handle().emit("presence-state", &snap);
+                    }
                     api.prevent_close();
                 }
             }
@@ -644,6 +728,7 @@ fn main() {
                 let st = app.state::<audio::AudioState>();
                 audio::stop_playback(&st);
                 let _ = audio::stop_capture(&st, true);
+                let _ = app.state::<presence::PresenceManager>().dismiss();
                 sidecar::stop_sidecar(app);
                 #[cfg(unix)]
                 let _ = fs::remove_file(ctl_socket_path());
@@ -686,6 +771,11 @@ mod tests {
         assert!(is_valid_ctl_command("show"));
         assert!(is_valid_ctl_command("hide"));
         assert!(is_valid_ctl_command("status"));
+        assert!(is_valid_ctl_command("summon"));
+        assert!(is_valid_ctl_command("dismiss"));
+        assert!(is_valid_ctl_command("panel"));
+        assert!(is_valid_ctl_command("screen"));
+        assert!(is_valid_ctl_command("clear"));
         assert!(!is_valid_ctl_command("rm -rf /"));
     }
 }

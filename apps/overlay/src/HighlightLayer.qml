@@ -120,6 +120,19 @@ Scope {
                         opacity: hlWin.pulseAlpha
                     }
 
+                    // Target reticle ring on the top-left corner of the highlight
+                    Rectangle {
+                        width: 12
+                        height: 12
+                        radius: 6
+                        x: -6
+                        y: -6
+                        color: Qt.rgba(0.02, 0.06, 0.08, 0.95)
+                        border.color: boxItem.accentColor
+                        border.width: 2
+                        opacity: hlWin.pulseAlpha
+                    }
+
                     // Contextual numbered badge clamped inside screen bounds.
                     Rectangle {
                         id: badge
