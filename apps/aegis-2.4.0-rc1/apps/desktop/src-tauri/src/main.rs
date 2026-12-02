@@ -1,6 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod audio;
+mod hyprland;
 mod native;
+mod portal;
 mod sidecar;
 
 use native::{Capability, DesktopState, SystemState};
@@ -67,8 +70,99 @@ fn native_status(app: AppHandle) -> NativeStatus {
 }
 
 #[tauri::command]
+fn audio_status(app: AppHandle) -> audio::AudioEnvironment {
+    audio::audio_environment(&app.state::<audio::AudioState>())
+}
+
+#[tauri::command]
+fn audio_start_capture(app: AppHandle, consent: bool, device_id: Option<String>, max_duration_secs: Option<u64>) -> Result<String, String> {
+    audit_native("native.audio.capture_start", json!({"consent":consent,"content_logged":false}));
+    let path = audio::start_capture(&app.state::<audio::AudioState>(), consent, device_id.as_deref(), max_duration_secs.unwrap_or(30))?;
+    let _ = app.emit("audio-event", json!({"event":"listening_started"}));
+    Ok(path)
+}
+
+#[tauri::command]
+fn audio_stop_capture(app: AppHandle, discard: Option<bool>) -> Result<audio::CaptureResult, String> {
+    let res = audio::stop_capture(&app.state::<audio::AudioState>(), discard.unwrap_or(false))?;
+    audit_native("native.audio.capture_stop", json!({"bytes":res.bytes,"empty":res.empty,"content_logged":false}));
+    let _ = app.emit("audio-event", json!({"event":"listening_stopped","empty":res.empty}));
+    Ok(res)
+}
+
+#[tauri::command]
+fn audio_cleanup_capture(path: String) -> Result<(), String> { audio::cleanup_capture_file(&path) }
+
+#[tauri::command]
+fn audio_start_playback(app: AppHandle, path: String, device_id: Option<String>) -> Result<(), String> {
+    audio::start_playback(&app.state::<audio::AudioState>(), &path, device_id.as_deref())
+}
+
+#[tauri::command]
+fn audio_stop_playback(app: AppHandle) { audio::stop_playback(&app.state::<audio::AudioState>()); }
+
+#[tauri::command]
+fn portal_status() -> portal::PortalStatus { portal::portal_status() }
+
+fn portal_script_path(app: &AppHandle) -> Result<PathBuf, String> {
+    if let Ok(res) = app.path().resource_dir() {
+        let p = res.join("sidecar").join("portal_screenshot.py");
+        if p.exists() { return Ok(p); }
+    }
+    let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("sidecar").join("portal_screenshot.py");
+    if dev.exists() { return Ok(dev); }
+    Err("portal_screenshot.py not found".into())
+}
+
+#[tauri::command]
+fn portal_capture(app: AppHandle, consent: bool, interactive: Option<bool>) -> Result<portal::PortalCaptureResult, String> {
+    audit_native("native.portal.capture", json!({"consent":consent,"interactive":interactive.unwrap_or(true),"content_logged":false}));
+    let script = portal_script_path(&app)?;
+    portal::capture_via_portal(&script, consent, interactive.unwrap_or(true))
+}
+
+#[tauri::command]
+fn portal_ocr(path: String) -> Result<portal::OcrResult, String> {
+    audit_native("native.portal.ocr", json!({"content_logged":false}));
+    portal::extract_ocr(std::path::Path::new(&path))
+}
+
+#[tauri::command]
+fn portal_cleanup(path: String) -> Result<(), String> { portal::cleanup_capture(&path) }
+
+#[tauri::command]
+fn hyprland_snapshot() -> hyprland::HyprlandSnapshot { hyprland::snapshot() }
+
+#[tauri::command]
+fn hyprland_apps() -> Vec<hyprland::DesktopAppEntry> { hyprland::discover_applications() }
+
+#[tauri::command]
+fn hyprland_workspace(ws: String) -> Result<String, String> {
+    audit_native("native.hyprland.workspace", json!({"ws":ws}));
+    hyprland::switch_workspace(&ws)
+}
+
+#[tauri::command]
+fn hyprland_toggle_floating() -> Result<String, String> { hyprland::toggle_floating() }
+
+#[tauri::command]
+fn hyprland_toggle_fullscreen() -> Result<String, String> { hyprland::toggle_fullscreen() }
+
+#[tauri::command]
+fn hyprland_input_action(action: String) -> Result<String, String> {
+    audit_native("native.hyprland.blocked_input", json!({"action":action}));
+    hyprland::unsupported_input_action(&action)
+}
+
+#[tauri::command]
+fn hyprland_visual_guide(app: AppHandle, step: hyprland::VisualGuideStep) -> Result<(), String> {
+    audit_native("native.visual_guide", json!({"step":step.step_number}));
+    app.emit("visual-guide", &step).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn sidecar_call(app: AppHandle, method: String, params: Value) -> Result<Value, String> {
-    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel") {
+    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel" | "mcp/list") {
         return Err(format!("method '{method}' is not in the narrow sidecar allowlist"));
     }
     audit_native("native.sidecar_call", json!({"method":method,"no_content":true}));
@@ -203,10 +297,17 @@ fn main() {
             let _ = show_surface(app, "main");
         }))
         .manage(SidecarState::default())
+        .manage(audio::AudioState::default())
         .invoke_handler(tauri::generate_handler![
             native_status, sidecar_call, sidecar_cancel, sidecar_restart,
             os_capabilities, os_desktop_state, os_system_state, os_notify,
             os_launch_app, os_focus_window, os_screen_capture,
+            audio_status, audio_start_capture, audio_stop_capture, audio_cleanup_capture,
+            audio_start_playback, audio_stop_playback,
+            portal_status, portal_capture, portal_ocr, portal_cleanup,
+            hyprland_snapshot, hyprland_apps, hyprland_workspace,
+            hyprland_toggle_floating, hyprland_toggle_fullscreen,
+            hyprland_input_action, hyprland_visual_guide,
             open_surface, hide_surface, quit_app
         ])
         .setup(|app| {
@@ -240,6 +341,9 @@ fn main() {
         .expect("AEGIS native host build failed")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. }) {
+                let st = app.state::<audio::AudioState>();
+                audio::stop_playback(&st);
+                let _ = audio::stop_capture(&st, true);
                 sidecar::stop_sidecar(app);
                 audit_native("native.shutdown", json!({}));
             }

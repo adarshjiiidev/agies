@@ -8,6 +8,9 @@ import http from 'node:http';
 import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
+import { McpSupervisor } from './mcp-supervisor.mjs';
+
+const mcp = new McpSupervisor([]);
 
 const API = (process.env.AEGIS_API_URL || 'http://127.0.0.1:8770').replace(/\/$/, '');
 const DATA = process.env.AEGIS_DATA_DIR || path.resolve(process.cwd(), '../../../..', '.aegis');
@@ -139,6 +142,7 @@ async function handleRequest(msg) {
         result = { ok: true, cancelled: Boolean(c) };
         break;
       }
+      case 'mcp/list': result = { ok: true, servers: mcp.listServers(), spawning_disabled_by_default: true }; break;
       default: throw new Error(`method '${method}' is not in the allowlist`);
     }
     emit({ type: 'response', id, correlation_id: correlationId, ok: true, result });

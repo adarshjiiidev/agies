@@ -47,7 +47,9 @@
       }
     },
     "resources": {
-      "../sidecar/aegis-sidecar.mjs": "sidecar/aegis-sidecar.mjs"
+      "../sidecar/aegis-sidecar.mjs": "sidecar/aegis-sidecar.mjs",
+      "../sidecar/mcp-supervisor.mjs": "sidecar/mcp-supervisor.mjs",
+      "../sidecar/portal_screenshot.py": "sidecar/portal_screenshot.py"
     }
   }
 }
