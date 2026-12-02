@@ -42,6 +42,18 @@ export class SecondBrainAdapter {
     return this.httpJson('GET', `/api/v1/memory/context?${qs.toString()}`);
   }
 
+  async approve(memoryId) {
+    return this.httpJson('POST', `/api/v1/memory/${encodeURIComponent(memoryId)}/review`, {
+      decision: 'approve',
+    });
+  }
+
+  async reject(memoryId) {
+    return this.httpJson('POST', `/api/v1/memory/${encodeURIComponent(memoryId)}/review`, {
+      decision: 'reject',
+    });
+  }
+
   async correct(memoryId, correctedContent) {
     const clean = String(correctedContent || '').trim();
     if (!clean) throw new Error('empty_correction');
@@ -68,5 +80,40 @@ export class SecondBrainAdapter {
 
   async providers() {
     return this.httpJson('GET', '/api/v1/providers');
+  }
+
+  async upsertProvider(providerId, config) {
+    return this.httpJson('PUT', `/api/v1/providers/${encodeURIComponent(providerId)}`, config);
+  }
+
+  async setProviderSecret(providerId, value) {
+    // Secret is sent in JSON body to server-side SecretStore; never logged or returned.
+    return this.httpJson('POST', `/api/v1/providers/${encodeURIComponent(providerId)}/secret`, { value: String(value || '') });
+  }
+
+  async providerHealth(providerId) {
+    return this.httpJson('GET', `/api/v1/providers/${encodeURIComponent(providerId)}/health`);
+  }
+
+  async providerModels(providerId) {
+    return this.httpJson('GET', `/api/v1/providers/${encodeURIComponent(providerId)}/models`);
+  }
+
+  async listChatSessions() {
+    return this.httpJson('GET', '/api/v1/chat/sessions');
+  }
+
+  async getChatMessages(sessionId) {
+    return this.httpJson('GET', `/api/v1/chat/sessions/${encodeURIComponent(sessionId)}/messages`);
+  }
+
+  async sendChatMessage({ sessionId = null, providerId = null, model = null, message, externalOk = false }) {
+    return this.httpJson('POST', '/api/v1/chat/message', {
+      session_id: sessionId,
+      provider_id: providerId,
+      model,
+      message: String(message || '').slice(0, 8000),
+      external_ok: Boolean(externalOk),
+    });
   }
 }

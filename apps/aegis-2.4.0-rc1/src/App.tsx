@@ -1237,9 +1237,16 @@ export function App() {
   const [popupState, setPopupState] = useState<'IDLE' | 'LISTENING' | 'TRANSCRIBING' | 'CAPTURING_SCREEN' | 'OCR_PROCESSING' | 'THINKING' | 'SPEAKING' | 'INTERRUPTED' | 'ERROR' | 'PROVIDER_UNAVAILABLE'>('IDLE');
   const [audioRms, setAudioRms] = useState(0);
   const [popupTab, setPopupTab] = useState<'chat' | 'memory' | 'workspaces' | 'settings'>('chat');
-  const [popupMemories, setPopupMemories] = useState<Array<{ id: string; kind: string; content: string; trust?: string }>>([]);
+  const [popupMemories, setPopupMemories] = useState<Array<{ id: string; kind: string; content: string; trust?: string; state?: string }>>([]);
   const [memoryDraft, setMemoryDraft] = useState('');
   const [popupProjects, setPopupProjects] = useState<Array<{ id: string; name?: string }>>([]);
+  const [providerList, setProviderList] = useState<Array<{ id: string; label?: string; kind?: string; enabled?: boolean; secret_present?: boolean }>>([]);
+  const [provId, setProvId] = useState('openai-compatible');
+  const [provUrl, setProvUrl] = useState('');
+  const [provModel, setProvModel] = useState('');
+  const [provSecret, setProvSecret] = useState('');
+  const [provConsent, setProvConsent] = useState(false);
+  const [provStatusMsg, setProvStatusMsg] = useState('');
   const [popupMessages, setPopupMessages] = useState<Array<{ id: string; role: 'user' | 'assistant'; text: string; evidence?: string }>>([
     { id: 'init-0', role: 'assistant', text: 'Jarvis companion ready. Ask about your screen, search visible text, or hold Mic / Ctrl+Alt+Space to test PipeWire capture.' },
   ]);
@@ -1393,6 +1400,60 @@ export function App() {
       await tauriInvoke('sidecar_call', { method: 'memory.forget', params: { id } }).catch(() => {});
       await loadMemories();
     };
+    const approveMemoryItem = async (id: string) => {
+      await tauriInvoke('sidecar_call', { method: 'memory.approve', params: { id } }).catch(() => {});
+      await loadMemories();
+    };
+    const rejectMemoryItem = async (id: string) => {
+      await tauriInvoke('sidecar_call', { method: 'memory.reject', params: { id } }).catch(() => {});
+      await loadMemories();
+    };
+    const loadProviders = async () => {
+      try {
+        const res = await tauriInvoke('sidecar_call', { method: 'providers.list', params: {} }) as { providers?: typeof providerList };
+        setProviderList(Array.isArray(res?.providers) ? res.providers : []);
+      } catch {}
+    };
+    const saveProviderConfig = async () => {
+      try {
+        setProvStatusMsg('Saving provider metadata...');
+        await tauriInvoke('sidecar_call', {
+          method: 'providers.upsert',
+          params: {
+            provider_id: provId.trim(),
+            config: {
+              kind: 'remote',
+              label: provId.trim(),
+              base_url: provUrl.trim(),
+              enabled: true,
+              local_only_safe: false,
+              external_consent: provConsent,
+              secret_ref: `provider.${provId.trim()}`,
+              models: provModel.trim() ? [provModel.trim()] : [],
+            },
+          },
+        });
+        if (provSecret) {
+          await tauriInvoke('sidecar_call', {
+            method: 'providers.set_secret',
+            params: { provider_id: provId.trim(), value: provSecret },
+          });
+          setProvSecret(''); // clear immediately from memory
+        }
+        setProvStatusMsg('Saved to FastAPI ProviderRegistry & SecretStore.');
+        await loadProviders();
+      } catch (e) {
+        setProvStatusMsg(`Provider error: ${String(e)}`);
+      }
+    };
+    const testProviderHealth = async () => {
+      try {
+        const res = await tauriInvoke('sidecar_call', { method: 'providers.health', params: { provider_id: provId.trim() } });
+        setProvStatusMsg(`Health: ${JSON.stringify(res)}`);
+      } catch (e) {
+        setProvStatusMsg(`Health check failed: ${String(e)}`);
+      }
+    };
     const loadProjects = async () => {
       try {
         const res = await tauriInvoke('sidecar_call', { method: 'projects.list', params: {} }) as { projects?: typeof popupProjects };
@@ -1418,7 +1479,7 @@ export function App() {
             <button className="j-btn" onClick={() => setPopupTab('chat')}>Chat</button>
             <button className="j-btn" onClick={() => { setPopupTab('memory'); void loadMemories(); }}>Memory</button>
             <button className="j-btn" onClick={() => { setPopupTab('workspaces'); void loadProjects(); }}>Work</button>
-            <button className="j-btn" onClick={() => setPopupTab('settings')}>Settings</button>
+            <button className="j-btn" onClick={() => { setPopupTab('settings'); void loadProviders(); }}>Settings</button>
             <button className="j-btn" onClick={openExpanded} title="Open full workspace">Expand</button>
             <button className="j-btn" onClick={hideCompanion} title="Alt+Space / Esc">Hide</button>
           </div>
@@ -1449,9 +1510,16 @@ export function App() {
             {popupMemories.length === 0 ? (
               <div className="j-muted">No governed memories loaded. Type "Remember ..." in Chat or add above.</div>
             ) : popupMemories.map((m) => (
-              <div key={m.id} className="j-card" style={{ padding: 6, display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                <div><strong>[{m.kind}]</strong> {m.content}</div>
-                <button className="j-btn" onClick={() => void deleteMemoryItem(m.id)}>Del</button>
+              <div key={m.id} className="j-card" style={{ padding: 6, display: 'grid', gap: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                  <div><span className="j-badge">{m.state || 'candidate'}</span> <strong>[{m.kind}]</strong> {m.content}</div>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {m.state === 'candidate' && <button className="j-btn" onClick={() => void approveMemoryItem(m.id)}>Approve</button>}
+                    {m.state === 'candidate' && <button className="j-btn" onClick={() => void rejectMemoryItem(m.id)}>Reject</button>}
+                    <button className="j-btn" onClick={() => void deleteMemoryItem(m.id)}>Del</button>
+                  </div>
+                </div>
+                <div className="j-muted" style={{ fontSize: 10 }}>Trust: {m.trust || 'untrusted_external'} · ID: {m.id}</div>
               </div>
             ))}
           </div>
@@ -1468,7 +1536,24 @@ export function App() {
             </div>
           </div>
         ) : popupTab === 'settings' ? (
-          <div style={{ padding: 10, overflowY: 'auto', display: 'grid', gap: 6, fontSize: 11 }}>
+          <div style={{ padding: 10, overflowY: 'auto', display: 'grid', gap: 6, fontSize: 11, alignContent: 'start' }}>
+            <div className="j-card" style={{ padding: 8, display: 'grid', gap: 4 }}>
+              <strong>Provider & SecretStore ({providerList.length})</strong>
+              <div className="j-muted">{providerList.map((p) => `${p.id} (${p.enabled ? 'enabled' : 'disabled'}, key:${p.secret_present ? 'yes' : 'no'})`).join(' · ') || 'No providers configured'}</div>
+              <input className="j-input" placeholder="Provider ID (e.g. openai-compatible)" value={provId} onChange={(e) => setProvId(e.target.value)} />
+              <input className="j-input" placeholder="Base URL (https://...)" value={provUrl} onChange={(e) => setProvUrl(e.target.value)} />
+              <input className="j-input" placeholder="Model ID" value={provModel} onChange={(e) => setProvModel(e.target.value)} />
+              <input className="j-input" type="password" placeholder="API Key (stored server-side in SecretStore; never logged)" value={provSecret} onChange={(e) => setProvSecret(e.target.value)} />
+              <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input type="checkbox" checked={provConsent} onChange={(e) => setProvConsent(e.target.checked)} />
+                <span>Explicit external consent</span>
+              </label>
+              <div className="j-row" style={{ gap: 6 }}>
+                <button className="j-btn" onClick={() => void saveProviderConfig()}>Save</button>
+                <button className="j-btn" onClick={() => void testProviderHealth()}>Test</button>
+              </div>
+              {provStatusMsg && <div className="j-muted">{provStatusMsg}</div>}
+            </div>
             <div className="j-card" style={{ padding: 8 }}>
               <strong>Audio & Voice</strong>
               <div className="j-muted">PipeWire: {audioEnv?.pipewire_active ? 'active' : 'unavailable'} · Sources: {audioEnv?.sources.length ?? 0} · Sinks: {audioEnv?.sinks.length ?? 0}</div>

@@ -60,7 +60,13 @@ function httpJson(method, urlPath, body = null, signal = undefined) {
       res.on('end', () => {
         let parsed = null;
         try { parsed = data ? JSON.parse(data) : null; } catch { parsed = null; }
-        if (res.statusCode >= 400) { reject(new Error(`authority HTTP ${res.statusCode}`)); return; }
+        if (res.statusCode >= 400) {
+          const err = new Error(`authority HTTP ${res.statusCode}`);
+          err.status = res.statusCode;
+          err.body = parsed;
+          reject(err);
+          return;
+        }
         resolve(parsed);
       });
     });
@@ -170,14 +176,22 @@ async function handleRequest(msg) {
           source: params.source || 'text',
           screenSession: params.screenSession || null,
           audioReady: Boolean(params.audioReady),
-          providerState: 'provider_not_configured',
+          providerId: params.providerId || null,
+          model: params.model || null,
+          externalOk: Boolean(params.externalOk),
         });
         break;
       case 'converse.history':
-        result = conversation.history();
+        result = await conversation.history();
         break;
       case 'converse.clear':
         result = conversation.clear();
+        break;
+      case 'chat.sessions':
+        result = await secondBrain.listChatSessions();
+        break;
+      case 'chat.restore':
+        result = await conversation.restoreSession(params.session_id);
         break;
       case 'speech.status':
         result = { ok: true, ...speechStatus() };
@@ -188,11 +202,32 @@ async function handleRequest(msg) {
       case 'memory.remember':
         result = await secondBrain.remember({ content: params.content, kind: params.kind || 'preference' });
         break;
+      case 'memory.approve':
+        result = await secondBrain.approve(params.id);
+        break;
+      case 'memory.reject':
+        result = await secondBrain.reject(params.id);
+        break;
       case 'memory.correct':
         result = await secondBrain.correct(params.id, params.corrected_content);
         break;
       case 'memory.forget':
         result = await secondBrain.forget(params.id);
+        break;
+      case 'providers.list':
+        result = await secondBrain.providers();
+        break;
+      case 'providers.upsert':
+        result = await secondBrain.upsertProvider(params.provider_id, params.config);
+        break;
+      case 'providers.set_secret':
+        result = await secondBrain.setProviderSecret(params.provider_id, params.value);
+        break;
+      case 'providers.health':
+        result = await secondBrain.providerHealth(params.provider_id);
+        break;
+      case 'providers.models':
+        result = await secondBrain.providerModels(params.provider_id);
         break;
       case 'projects.list':
         result = await secondBrain.projects();

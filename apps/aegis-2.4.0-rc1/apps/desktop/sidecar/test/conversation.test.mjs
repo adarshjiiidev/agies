@@ -51,5 +51,5 @@ test('ConversationEngine unifies text, screen OCR, follow-up context, and honest
   assert.ok(r3.reply.includes('Warning: retrying in 5s'));
 
   // History preserves all turns
-  assert.equal(eng.history().turns.length, 6);
+  assert.equal((await eng.history()).turns.length, 6);
 });

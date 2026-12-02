@@ -9,18 +9,36 @@ const MAX_TURNS = 40;
 export class ConversationEngine {
   constructor(secondBrain = null) {
     this.secondBrain = secondBrain;
+    this.sessionId = null;
     this.turns = [];
     this.screenContext = null; // { capture_id, captured_at_ms, regions, last_targets }
   }
 
   clear() {
+    this.sessionId = null;
     this.turns = [];
     this.screenContext = null;
     return { ok: true, turns: 0 };
   }
 
-  history() {
-    return { ok: true, turns: [...this.turns], has_screen_context: Boolean(this.screenContext) };
+  async history() {
+    return { ok: true, session_id: this.sessionId, turns: [...this.turns], has_screen_context: Boolean(this.screenContext) };
+  }
+
+  async restoreSession(sessionId) {
+    if (!this.secondBrain?.getChatMessages || !sessionId) {
+      return { ok: false, error: 'session_restore_unavailable' };
+    }
+    const res = await this.secondBrain.getChatMessages(sessionId);
+    const msgs = Array.isArray(res?.messages) ? res.messages : [];
+    this.sessionId = sessionId;
+    this.turns = msgs.slice(-MAX_TURNS).map((m, idx) => ({
+      id: m.id || `restored-${idx}`,
+      at: Date.now(),
+      role: m.role,
+      text: m.content,
+    }));
+    return { ok: true, session_id: this.sessionId, turns: [...this.turns] };
   }
 
   _pushTurn(role, text, extra = {}) {
@@ -36,7 +54,7 @@ export class ConversationEngine {
     return turn;
   }
 
-  async process({ text, source = 'text', screenSession = null, audioReady = false, providerState = 'provider_not_configured' }) {
+  async process({ text, source = 'text', screenSession = null, audioReady = false, providerId = null, model = null, externalOk = false, providerState = 'provider_not_configured' }) {
     const input = String(text || '').trim();
     if (!input) {
       return { ok: false, state: 'ERROR', error: 'empty_input' };
@@ -183,7 +201,57 @@ export class ConversationEngine {
       };
     }
 
-    // General conversation when no LLM is configured
+    // General conversation: route through FastAPI /api/v1/chat/message when available
+    if (this.secondBrain?.sendChatMessage) {
+      try {
+        const chatRes = await this.secondBrain.sendChatMessage({
+          sessionId: this.sessionId,
+          providerId,
+          model,
+          message: input,
+          externalOk,
+        });
+        if (chatRes?.session_id) this.sessionId = chatRes.session_id;
+        const reply = chatRes?.reply || '';
+        const turn = this._pushTurn('assistant', reply, {
+          state: 'IDLE',
+          session_id: this.sessionId,
+          provider: chatRes?.provider,
+          model: chatRes?.model,
+        });
+        return {
+          ok: true,
+          state: 'IDLE',
+          reply,
+          turn,
+          session_id: this.sessionId,
+          provider: chatRes?.provider,
+          model: chatRes?.model,
+          usage: chatRes?.usage,
+          targets: [],
+          action: 'none',
+          provider_status: 'enabled',
+        };
+      } catch (e) {
+        const detail = e?.body?.detail;
+        if (detail?.session_id) this.sessionId = detail.session_id;
+        const code = detail?.code || 'provider_not_configured';
+        const msg = detail?.message || detail?.note || String(e?.message || e);
+        const turn = this._pushTurn('assistant', msg, { state: 'PROVIDER_UNAVAILABLE', provider_status: code, session_id: this.sessionId });
+        return {
+          ok: true,
+          state: 'PROVIDER_UNAVAILABLE',
+          reply: msg,
+          turn,
+          session_id: this.sessionId,
+          targets: [],
+          action: 'none',
+          provider_status: code,
+        };
+      }
+    }
+
+    // Offline / unit-test fallback when no HTTP authority is wired
     const reply = 'AI language model is not configured (provider_not_configured; Gemini disabled by policy and local inference disabled). You can still capture the screen, search OCR text, highlight errors, or inspect AEGIS status.';
     const turn = this._pushTurn('assistant', reply, { state: 'PROVIDER_UNAVAILABLE', provider_status: providerState });
     return { ok: true, state: 'PROVIDER_UNAVAILABLE', reply, turn, targets: [], action: 'none', provider_status: providerState };
