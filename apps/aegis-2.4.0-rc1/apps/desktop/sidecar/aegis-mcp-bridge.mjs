@@ -92,6 +92,16 @@ export const MCP_TOOLS = [
     },
   },
   {
+    name: 'aegis_fs_write',
+    policy: 'ASK',
+    description: 'Write a file inside a writable AEGIS SafeFS root (requires approval).',
+    inputSchema: {
+      type: 'object',
+      required: ['rel_path', 'content'],
+      properties: { root: { type: 'string' }, rel_path: { type: 'string' }, content: { type: 'string' }, approved: { type: 'boolean' } },
+    },
+  },
+  {
     name: 'aegis_memory_search',
     policy: 'SAFE',
     description: 'Search governed AEGIS personal memory.',
@@ -155,6 +165,12 @@ export async function executeMcpTool(name, args = {}) {
       return httpJson('POST', '/api/v1/fs/list', { root: args.root || 'workspace', rel_path: args.rel_path || '' });
     case 'aegis_fs_read':
       return httpJson('POST', '/api/v1/fs/read', { root: args.root || 'workspace', rel_path: String(args.rel_path || '') });
+    case 'aegis_fs_write':
+      return httpJson('POST', '/api/v1/fs/write', {
+        root: args.root || 'aegis-data',
+        rel_path: String(args.rel_path || ''),
+        content: String(args.content || ''),
+      });
     case 'aegis_memory_search': {
       const q = encodeURIComponent(String(args.query || ''));
       const lim = Math.min(25, Math.max(1, Number(args.limit) || 10));

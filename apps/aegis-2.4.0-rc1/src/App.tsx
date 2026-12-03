@@ -187,14 +187,26 @@ export function App() {
 
   const handleUpdateOverlay = useCallback(
     async (patch: Partial<OverlayConfig> & { toggleContextId?: string }) => {
-      const res = await fetch('/api/aegis/overlay', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        setState(data.state);
+      const ti = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (c: string, a: Record<string, unknown>) => Promise<unknown> } }).__TAURI_INTERNALS__;
+      if (ti?.invoke && patch.visible !== undefined) {
+        void ti.invoke('presence_set', { state: patch.visible ? 'summoned' : 'hidden' }).catch(() => {});
+      }
+      if (ti?.invoke && patch.clickThrough !== undefined) {
+        void ti.invoke('presence_set', { state: patch.clickThrough ? 'idle' : 'summoned' }).catch(() => {});
+      }
+      setState((prev) => (prev ? { ...prev, overlay: { ...prev.overlay, ...patch } } : prev));
+      try {
+        const res = await fetch('/api/aegis/overlay', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ok && data.state) setState(data.state);
+        }
+      } catch {
+        // Native Tauri mode updates via presence_set + local state above.
       }
     },
     []
@@ -849,17 +861,30 @@ export function App() {
   };
 
   const handleToggleOmniswarmAgent = async (agentId: string, enabled: boolean) => {
-    const res = await fetch(`/api/aegis/omniswarm/agents/${agentId}/toggle`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled }),
-    });
-    const data = await res.json();
-    if (data.ok) {
-      setState(data.state);
-      showBanner(`Agent ${data.agent.name} (${data.agent.id}) ${data.agent.enabled ? 'ENABLED' : 'DISABLED'}.`);
-      fetchState();
-    }
+    setState((prev) => prev ? {
+      ...prev,
+      omniswarm: {
+        ...prev.omniswarm,
+        agents: prev.omniswarm.agents.map((a) => (a.id === agentId ? { ...a, enabled } : a)),
+      },
+    } : prev);
+    try {
+      const res = await fetch(`/api/aegis/omniswarm/agents/${agentId}/toggle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.ok) {
+          setState(data.state);
+          showBanner(`Agent ${data.agent.name} (${data.agent.id}) ${data.agent.enabled ? 'ENABLED' : 'DISABLED'}.`);
+          fetchState();
+          return;
+        }
+      }
+    } catch { /* fallback to local state */ }
+    showBanner(`Agent ${agentId} ${enabled ? 'ENABLED' : 'DISABLED'}.`);
   };
 
   const handleCreateOmniswarmTeam = async (payload: {
@@ -1061,19 +1086,35 @@ export function App() {
   };
 
   const handleToggleRoboticsStage = async (stageNumber: number, completed: boolean) => {
-    const res = await fetch('/api/aegis/os/robotics/curriculum/toggle', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stageNumber, completed }),
-    });
-    const data = await res.json();
-    if (data.ok) {
-      setState(data.state);
-      showBanner(
-        `Robotics Stage ${data.stage.stageNumber} (${data.stage.title}) marked ${data.stage.completed ? 'COMPLETE' : 'IN PROGRESS'}.`
-      );
-      fetchState();
-    }
+    setState((prev) => prev ? {
+      ...prev,
+      os: {
+        ...prev.os,
+        robotics: {
+          ...prev.os.robotics,
+          curriculum: prev.os.robotics.curriculum.map((s) => (s.stageNumber === stageNumber ? { ...s, completed } : s)),
+        },
+      },
+    } : prev);
+    try {
+      const res = await fetch('/api/aegis/os/robotics/curriculum/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stageNumber, completed }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.ok) {
+          setState(data.state);
+          showBanner(
+            `Robotics Stage ${data.stage.stageNumber} (${data.stage.title}) marked ${data.stage.completed ? 'COMPLETE' : 'IN PROGRESS'}.`
+          );
+          fetchState();
+          return;
+        }
+      }
+    } catch { /* local state updated */ }
+    showBanner(`Robotics Stage ${stageNumber} marked ${completed ? 'COMPLETE' : 'IN PROGRESS'}.`);
   };
 
   const handleGenerateRoboticsProject = async (payload: {
@@ -1097,19 +1138,35 @@ export function App() {
   };
 
   const handleToggleGlobeLayer = async (layerId: string) => {
-    const res = await fetch('/api/aegis/os/world/layer-toggle', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ layerId }),
-    });
-    const data = await res.json();
-    if (data.ok) {
-      setState(data.state);
-      showBanner(
-        `World Observatory layer "${data.layer.name}" (${data.layer.freshnessClass}) ${data.layer.enabled ? 'ENABLED' : 'HIDDEN'}.`
-      );
-      fetchState();
-    }
+    setState((prev) => prev ? {
+      ...prev,
+      os: {
+        ...prev.os,
+        world: {
+          ...prev.os.world,
+          layers: prev.os.world.layers.map((l) => (l.id === layerId ? { ...l, enabled: !l.enabled } : l)),
+        },
+      },
+    } : prev);
+    try {
+      const res = await fetch('/api/aegis/os/world/layer-toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ layerId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.ok) {
+          setState(data.state);
+          showBanner(
+            `World Observatory layer "${data.layer.name}" (${data.layer.freshnessClass}) ${data.layer.enabled ? 'ENABLED' : 'HIDDEN'}.`
+          );
+          fetchState();
+          return;
+        }
+      }
+    } catch { /* local state updated */ }
+    showBanner(`World Observatory layer "${layerId}" toggled.`);
   };
 
   const handleAddPortfolioPosition = async (payload: {
@@ -1377,16 +1434,15 @@ export function App() {
       appendMsg('user', text);
       setPopupState('THINKING');
       try {
-        if (hermesCaps?.hermes_running && hermesCaps?.model_configured) {
-          const hRes = await tauriInvoke('sidecar_call', {
-            method: 'hermes.run_submit',
-            params: { text, idempotency_key: `ui-${Date.now()}` },
-          }) as { ok?: boolean; reply?: string; status?: string; error?: string };
-          if (hRes?.ok) {
-            appendMsg('assistant', hRes.reply || 'Task completed.');
-            setPopupState(hRes.status === 'cancelled' ? 'INTERRUPTED' : 'IDLE');
-            return;
-          }
+        // Always route general research, coding, and work requests through Hermes Agent first.
+        const hRes = await tauriInvoke('sidecar_call', {
+          method: 'hermes.run_submit',
+          params: { text, idempotency_key: `ui-${Date.now()}` },
+        }) as { ok?: boolean; reply?: string; status?: string; error?: string };
+        if (hRes?.ok) {
+          appendMsg('assistant', hRes.reply || 'Task completed.');
+          setPopupState(hRes.status === 'cancelled' ? 'INTERRUPTED' : 'IDLE');
+          return;
         }
         let res = await tauriInvoke('sidecar_call', {
           method: 'converse',
