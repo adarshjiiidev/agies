@@ -1312,7 +1312,7 @@ export function App() {
   const [hermesCaps, setHermesCaps] = useState<{ hermes_running?: boolean; api_available?: boolean; model_configured?: boolean; agent_tools_enabled?: boolean; version?: string | null; toolsets?: string[]; skills?: string[] } | null>(null);
   const [agentEvents, setAgentEvents] = useState<Array<{ event: string; id?: string; data?: { text?: string; tool?: string; error?: string; status?: string }; at?: number }>>([]);
   const [streamingText, setStreamingText] = useState('');
-  const [pendingApproval, setPendingApproval] = useState<{ run_id: string; approval_id: string; tool?: string; reason?: string; resource?: string; risk?: string } | null>(null);
+  const [pendingApproval, setPendingApproval] = useState<{ run_id: string; approval_id: string; tool?: string; reason?: string; resource?: string; destination?: string; visibility?: string; risk?: string; consequence?: string } | null>(null);
   const [isSending, setIsSending] = useState(false);
 
   const tauriInvoke = (cmd: string, args: Record<string, unknown> = {}) => {
@@ -1382,13 +1382,17 @@ export function App() {
       if (name === 'agent.assistant_delta' && p?.data?.delta) {
         setStreamingText((prev) => prev + String(p.data?.delta || ''));
       } else if (name === 'agent.approval_required' && p?.data?.approval_id) {
+        const d = p.data as { run_id?: string; approval_id: string; tool?: string; reason?: string; resource?: string; destination?: string; visibility?: string; risk?: string; consequence?: string };
         setPendingApproval({
-          run_id: String(p.data.run_id || ''),
-          approval_id: String(p.data.approval_id),
-          tool: p.data.tool,
-          reason: p.data.reason,
-          resource: p.data.resource,
-          risk: p.data.risk,
+          run_id: String(d.run_id || ''),
+          approval_id: String(d.approval_id),
+          tool: d.tool,
+          reason: d.reason,
+          resource: d.resource,
+          destination: d.destination,
+          visibility: d.visibility,
+          risk: d.risk,
+          consequence: d.consequence,
         });
       } else if (name === 'agent.approval_resolved') {
         setPendingApproval(null);
@@ -1757,8 +1761,10 @@ export function App() {
             )}
             {pendingApproval && (
               <div className="j-card" style={{ padding: 8, borderColor: 'var(--warning)' }}>
-                <div className="j-kicker" style={{ fontSize: 10 }}>APPROVAL REQUIRED · {pendingApproval.tool || 'action'}</div>
+                <div className="j-kicker" style={{ fontSize: 10 }}>APPROVAL REQUIRED · {pendingApproval.tool || 'action'} ({pendingApproval.risk || 'high'})</div>
                 <div style={{ fontSize: 11 }}>{pendingApproval.reason || pendingApproval.resource || 'Approve requested operation?'}</div>
+                {pendingApproval.destination && <div className="j-muted" style={{ fontSize: 10 }}>Dest: {pendingApproval.destination}{pendingApproval.visibility ? ` · ${pendingApproval.visibility}` : ''}</div>}
+                {pendingApproval.consequence && <div className="j-muted" style={{ fontSize: 10 }}>{pendingApproval.consequence}</div>}
                 <div className="j-row" style={{ gap: 6, marginTop: 6 }}>
                   <button className="j-btn" onClick={() => void resolveApproval('approve')}>Approve Once</button>
                   <button className="j-btn" onClick={() => void resolveApproval('deny')}>Deny</button>

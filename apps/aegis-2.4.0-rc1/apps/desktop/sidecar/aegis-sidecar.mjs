@@ -15,11 +15,13 @@ import { speechStatus } from './speech.mjs';
 import { SecondBrainAdapter } from './second_brain.mjs';
 import { HermesClient, sanitizeAgentText } from './hermes_client.mjs';
 import { MCP_TOOLS, executeMcpTool } from './aegis-mcp-bridge.mjs';
+import { GovernanceStore, PENDING_APPROVAL_IPC_PATH } from './mcp_auth_store.mjs';
 
 const mcp = new McpSupervisor([]);
 const secondBrain = new SecondBrainAdapter(httpJson);
 const conversation = new ConversationEngine(secondBrain);
 const hermes = new HermesClient({ emitEvent: (ev) => emit(ev) });
+const govStore = new GovernanceStore();
 const activeHermesRun = { run_id: null, session_id: null, status: 'idle', controller: null, events: [] };
 
 const API = (process.env.AEGIS_API_URL || 'http://127.0.0.1:8770').replace(/\/$/, '');
@@ -245,10 +247,23 @@ async function handleRequest(msg) {
       case 'mcp.bridge_call': {
         const t = MCP_TOOLS.find((x) => x.name === params.name);
         if (!t) throw new Error('unknown_mcp_tool');
-        if (t.policy === 'ASK' && params.approved !== true) {
-          result = { ok: false, error: 'approval_required', policy: 'ASK', tool: t.name };
-        } else {
-          result = await executeMcpTool(t.name, params.arguments || {});
+        try {
+          result = await executeMcpTool(t.name, params.arguments || {}, {
+            store: govStore,
+            waitForDecision: false,
+            context: {
+              principal_id: 'local-admin',
+              run_id: activeHermesRun.run_id || '',
+              approval_id: params.approval_id || null,
+            },
+          });
+        } catch (err) {
+          if (err?.code === 'approval_required') {
+            emit({ event: 'agent.approval_required', data: err.approval });
+            result = { ok: false, error: 'approval_required', approval: err.approval };
+          } else {
+            throw err;
+          }
         }
         break;
       }
@@ -260,14 +275,17 @@ async function handleRequest(msg) {
         if (!rid) {
           result = { ok: true, run_id: null, status: 'idle', events: [] };
         } else {
+          const persisted = govStore.getRun(rid);
           const remote = await hermes.getRun(rid).catch(() => ({ ok: false }));
-          result = { ok: true, run_id: rid, session_id: activeHermesRun.session_id, status: remote.status || activeHermesRun.status, events: activeHermesRun.events.slice(-30), remote };
+          const status = remote.status || persisted?.status || activeHermesRun.status;
+          result = { ok: true, run_id: rid, session_id: persisted?.hermes_session_id || activeHermesRun.session_id, status, events: activeHermesRun.events.slice(-30), remote };
         }
         break;
       }
       case 'hermes.run_stop': {
         const rid = params.run_id || activeHermesRun.run_id;
         if (activeHermesRun.controller) activeHermesRun.controller.abort();
+        if (rid) govStore.cancelRunAndApprovals(rid);
         if (!rid) {
           activeHermesRun.status = 'cancelled';
           result = { ok: true, status: 'cancelled' };
@@ -278,10 +296,16 @@ async function handleRequest(msg) {
         }
         break;
       }
-      case 'hermes.run_approval':
-        result = await hermes.resolveApproval(params.run_id || activeHermesRun.run_id, params.approval_id, params.decision);
-        emit({ event: 'agent.approval_resolved', data: { run_id: params.run_id || activeHermesRun.run_id, approval_id: params.approval_id, decision: params.decision } });
+      case 'hermes.run_approval': {
+        const rid = params.run_id || activeHermesRun.run_id;
+        const dec = params.decision === 'approve' ? 'approved' : 'denied';
+        try {
+          if (params.approval_id) govStore.decideApproval(params.approval_id, dec, { principal_id: 'local-admin' });
+        } catch { /* also forward to Hermes if Hermes-native approval */ }
+        result = rid ? await hermes.resolveApproval(rid, params.approval_id, params.decision).catch(() => ({ ok: true, local_store: true })) : { ok: true, local_store: true };
+        emit({ event: 'agent.approval_resolved', data: { run_id: rid, approval_id: params.approval_id, decision: params.decision } });
         break;
+      }
       case 'hermes.run_submit': {
         const sub = await hermes.submitRun({
           sessionId: params.session_id || activeHermesRun.session_id,
@@ -299,7 +323,26 @@ async function handleRequest(msg) {
         activeHermesRun.status = sub.status || 'running';
         activeHermesRun.events = [];
         activeHermesRun.controller = new AbortController();
+        govStore.upsertRun({
+          run_id: sub.run_id,
+          aegis_session_id: params.aegis_session_id || 'compact-default',
+          hermes_session_id: sub.session_id || '',
+          principal_id: 'local-admin',
+          status: activeHermesRun.status,
+        });
         emit({ event: 'agent.run_started', data: { run_id: sub.run_id, session_id: sub.session_id } });
+        const seenApprovals = new Set();
+        const aprPoll = setInterval(() => {
+          try {
+            if (fs.existsSync(PENDING_APPROVAL_IPC_PATH)) {
+              const rec = JSON.parse(fs.readFileSync(PENDING_APPROVAL_IPC_PATH, 'utf8'));
+              if (rec?.approval_id && rec.decision === 'pending' && !seenApprovals.has(rec.approval_id)) {
+                seenApprovals.add(rec.approval_id);
+                emit({ event: 'agent.approval_required', data: { ...rec, run_id: rec.run_id || sub.run_id } });
+              }
+            }
+          } catch { /* ignore */ }
+        }, 250);
         let replyText = '';
         try {
           await hermes.streamRunEvents(sub.run_id, (ev) => {
@@ -326,14 +369,19 @@ async function handleRequest(msg) {
             emit({ event: mapped, id: ev.id, data: safeData });
           }, activeHermesRun.controller.signal);
           activeHermesRun.status = 'completed';
+          govStore.upsertRun({ run_id: sub.run_id, status: 'completed' });
           emit({ event: 'agent.run_completed', data: { run_id: sub.run_id, reply: replyText } });
         } catch (se) {
           if (activeHermesRun.controller.signal.aborted) {
             activeHermesRun.status = 'cancelled';
+            govStore.upsertRun({ run_id: sub.run_id, status: 'cancelled' });
           } else {
             activeHermesRun.status = 'failed';
+            govStore.upsertRun({ run_id: sub.run_id, status: 'failed' });
             emit({ event: 'agent.run_failed', data: { run_id: sub.run_id, error: sanitizeAgentText(se?.message || se) } });
           }
+        } finally {
+          clearInterval(aprPoll);
         }
         result = { ok: true, run_id: sub.run_id, session_id: sub.session_id, status: activeHermesRun.status, reply: replyText, events: activeHermesRun.events };
         break;

@@ -1,20 +1,23 @@
 #!/usr/bin/env node
 // AEGIS MCP Capability Bridge (stdio JSON-RPC 2.0)
-// Exposes governed AEGIS tools (SafeFS, Memory, Status, GitHub discovery/clone)
-// to Hermes Agent and McpSupervisor. Loopback FastAPI authority + gh CLI only.
-// Never prints secrets/tokens. Never overwrites existing project directories.
+// Every tool call (JSON-RPC tools/call, sidecar mcp.bridge_call, or test harness)
+// passes through the central authorizeAndExecute() boundary in mcp_auth_store.mjs.
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import {
+  DEFAULT_PROJECTS_ROOT,
+  GovernanceStore,
+  authorizeAndExecute,
+} from './mcp_auth_store.mjs';
 
-const execFileAsync = promisify(execFile);
+const defaultExecFileAsync = promisify(execFile);
 const API = (process.env.AEGIS_API_URL || 'http://127.0.0.1:8770').replace(/\/$/, '');
 const DATA = process.env.AEGIS_DATA_DIR || '/home/adarshjii/Projects/agies/.aegis';
 const TOKEN_FILE = path.join(DATA, 'secrets', 'admin.token');
-const PROJECTS_ROOT = '/home/adarshjii/Projects';
 const MAX_OUT = 8000;
 const SECRET_RE = /(sk-[A-Za-z0-9_-]{10,}|AIza[A-Za-z0-9_-]{16,}|gh[po]_[A-Za-z0-9]{10,}|Bearer\s+[A-Za-z0-9._-]{12,})/gi;
 
@@ -94,11 +97,11 @@ export const MCP_TOOLS = [
   {
     name: 'aegis_fs_write',
     policy: 'ASK',
-    description: 'Write a file inside a writable AEGIS SafeFS root (requires approval).',
+    description: 'Write a file inside a writable AEGIS SafeFS root (requires one-time AEGIS approval).',
     inputSchema: {
       type: 'object',
       required: ['rel_path', 'content'],
-      properties: { root: { type: 'string' }, rel_path: { type: 'string' }, content: { type: 'string' }, approved: { type: 'boolean' } },
+      properties: { root: { type: 'string' }, rel_path: { type: 'string' }, content: { type: 'string' } },
     },
   },
   {
@@ -139,20 +142,19 @@ export const MCP_TOOLS = [
   {
     name: 'aegis_github_clone_repo',
     policy: 'ASK',
-    description: 'Clone a verified GitHub repository into /home/adarshjii/Projects/<name> without overwriting existing folders, and inspect its tree/README.',
+    description: 'Clone a verified GitHub repository into /home/adarshjii/Projects/<name> without overwriting existing folders (requires one-time AEGIS approval).',
     inputSchema: {
       type: 'object',
       required: ['repo'],
       properties: {
         repo: { type: 'string' },
         dest_name: { type: 'string' },
-        approved: { type: 'boolean' },
       },
     },
   },
 ];
 
-export async function executeMcpTool(name, args = {}) {
+async function runToolImpl(name, args, { execFileFn = defaultExecFileAsync } = {}) {
   switch (name) {
     case 'aegis_status': {
       const [health, res] = await Promise.all([
@@ -184,14 +186,14 @@ export async function executeMcpTool(name, args = {}) {
       let owner = args.owner ? String(args.owner).trim() : '';
       if (!owner) {
         try {
-          const { stdout: u } = await execFileAsync('gh', ['api', 'user', '--jq', '.login'], { timeout: 8000 });
+          const { stdout: u } = await execFileFn('gh', ['api', 'user', '--jq', '.login'], { timeout: 8000 });
           owner = u.trim();
         } catch { owner = ''; }
       }
       const results = [];
       if (owner) {
         try {
-          const { stdout } = await execFileAsync('gh', [
+          const { stdout } = await execFileFn('gh', [
             'repo', 'list', owner, '--limit', '30',
             '--json', 'name,nameWithOwner,isPrivate,defaultBranchRef,url,description',
           ], { timeout: 10_000 });
@@ -204,7 +206,7 @@ export async function executeMcpTool(name, args = {}) {
         } catch { /* fall through to public search */ }
       }
       if (results.length === 0) {
-        const { stdout } = await execFileAsync('gh', [
+        const { stdout } = await execFileFn('gh', [
           'search', 'repos', query, '--limit', '8',
           '--json', 'name,fullName,isPrivate,url,description,defaultBranch',
         ], { timeout: 10_000 });
@@ -217,34 +219,37 @@ export async function executeMcpTool(name, args = {}) {
       if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
         throw new Error('invalid_repo_slug');
       }
-      const { stdout } = await execFileAsync('gh', [
+      const { stdout } = await execFileFn('gh', [
         'repo', 'view', repo, '--json', 'name,nameWithOwner,isPrivate,defaultBranchRef,url,description',
       ], { timeout: 10_000 });
-      return { ok: true, repo: JSON.parse(stdout) };
+      const info = JSON.parse(stdout);
+      return { ok: true, visibility: info.isPrivate ? 'private' : 'public', repo: info };
     }
     case 'aegis_github_clone_repo': {
-      const repo = String(args.repo || '').trim();
-      if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
-        throw new Error('invalid_repo_slug');
+      const { repo, destination } = args;
+      let visibility = 'unknown';
+      try {
+        const { stdout: vOut } = await execFileFn('gh', ['repo', 'view', repo, '--json', 'isPrivate'], { timeout: 8000 });
+        const vJson = JSON.parse(vOut || '{}');
+        visibility = vJson.isPrivate ? 'private' : 'public';
+      } catch { /* proceed with clone auth check */ }
+
+      try {
+        await execFileFn('gh', ['repo', 'clone', repo, destination], { timeout: 60_000 });
+      } catch (cloneErr) {
+        // Clean up partial clone directory if created during failed clone
+        try {
+          if (fs.existsSync(destination)) fs.rmSync(destination, { recursive: true, force: true });
+        } catch { /* ignore */ }
+        throw cloneErr;
       }
-      const rawName = String(args.dest_name || repo.split('/')[1]).trim();
-      if (!/^[A-Za-z0-9_.-]+$/.test(rawName)) {
-        throw new Error('invalid_dest_name');
-      }
-      const dest = path.resolve(PROJECTS_ROOT, rawName);
-      if (!dest.startsWith(PROJECTS_ROOT + path.sep)) {
-        throw new Error('destination_outside_projects_root');
-      }
-      if (fs.existsSync(dest)) {
-        throw new Error(`destination_already_exists: ${dest}`);
-      }
-      await execFileAsync('gh', ['repo', 'clone', repo, dest], { timeout: 60_000 });
-      const { stdout: headOut } = await execFileAsync('git', ['-C', dest, 'rev-parse', 'HEAD'], { timeout: 5000 });
-      const { stdout: branchOut } = await execFileAsync('git', ['-C', dest, 'rev-parse', '--abbrev-ref', 'HEAD'], { timeout: 5000 });
-      const files = fs.readdirSync(dest).filter((f) => f !== '.git').slice(0, 40);
+
+      const { stdout: headOut } = await execFileFn('git', ['-C', destination, 'rev-parse', 'HEAD'], { timeout: 5000 });
+      const { stdout: branchOut } = await execFileFn('git', ['-C', destination, 'rev-parse', '--abbrev-ref', 'HEAD'], { timeout: 5000 });
+      const files = fs.readdirSync(destination).filter((f) => f !== '.git').slice(0, 40);
       let readme = '';
       for (const cand of ['README.md', 'readme.md', 'README.txt']) {
-        const rp = path.join(dest, cand);
+        const rp = path.join(destination, cand);
         if (fs.existsSync(rp)) {
           readme = fs.readFileSync(rp, 'utf8').slice(0, 1500);
           break;
@@ -253,7 +258,8 @@ export async function executeMcpTool(name, args = {}) {
       return {
         ok: true,
         repo,
-        cloned_path: dest,
+        visibility,
+        cloned_path: destination,
         branch: branchOut.trim(),
         commit: headOut.trim(),
         files,
@@ -262,6 +268,58 @@ export async function executeMcpTool(name, args = {}) {
     }
     default:
       throw new Error(`unknown_mcp_tool: ${name}`);
+  }
+}
+
+export async function executeMcpTool(name, args = {}, options = {}) {
+  const toolDef = MCP_TOOLS.find((t) => t.name === name);
+  const store = options.store || new GovernanceStore();
+  const projectsRoot = options.projectsRoot || DEFAULT_PROJECTS_ROOT;
+  return authorizeAndExecute({
+    toolDef,
+    rawArgs: args,
+    context: options.context || {},
+    store,
+    projectsRoot,
+    waitForDecision: Boolean(options.waitForDecision),
+    pollIntervalMs: options.pollIntervalMs || 200,
+    emitPendingIpc: Boolean(options.emitPendingIpc),
+    executor: (normalized) => runToolImpl(name, normalized, { execFileFn: options.execFileFn }),
+  });
+}
+
+export async function handleJsonRpcMessage(req, options = {}) {
+  const id = req.id ?? null;
+  try {
+    if (req.method === 'initialize') {
+      return {
+        jsonrpc: '2.0', id,
+        result: { protocolVersion: '2024-11-05', serverInfo: { name: 'aegis-mcp-bridge', version: '1.1.0' }, capabilities: { tools: {} } },
+      };
+    }
+    if (req.method === 'tools/list') {
+      return { jsonrpc: '2.0', id, result: { tools: MCP_TOOLS } };
+    }
+    if (req.method === 'tools/call') {
+      const out = await executeMcpTool(req.params?.name, req.params?.arguments || {}, {
+        waitForDecision: options.waitForDecision ?? true,
+        emitPendingIpc: options.emitPendingIpc ?? true,
+        store: options.store,
+        projectsRoot: options.projectsRoot,
+        context: options.context || {},
+        execFileFn: options.execFileFn,
+      });
+      return {
+        jsonrpc: '2.0', id,
+        result: { content: [{ type: 'text', text: sanitizeOutput(out) }] },
+      };
+    }
+    return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } };
+  } catch (e) {
+    return {
+      jsonrpc: '2.0', id,
+      error: { code: -32000, message: sanitizeOutput(e?.message || e) },
+    };
   }
 }
 
@@ -277,33 +335,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (!line) continue;
       let req;
       try { req = JSON.parse(line); } catch { continue; }
-      const id = req.id ?? null;
-      try {
-        if (req.method === 'initialize') {
-          process.stdout.write(JSON.stringify({
-            jsonrpc: '2.0', id,
-            result: { protocolVersion: '2024-11-05', serverInfo: { name: 'aegis-mcp-bridge', version: '1.0.0' }, capabilities: { tools: {} } },
-          }) + '\n');
-        } else if (req.method === 'tools/list') {
-          process.stdout.write(JSON.stringify({
-            jsonrpc: '2.0', id,
-            result: { tools: MCP_TOOLS },
-          }) + '\n');
-        } else if (req.method === 'tools/call') {
-          const out = await executeMcpTool(req.params?.name, req.params?.arguments || {});
-          process.stdout.write(JSON.stringify({
-            jsonrpc: '2.0', id,
-            result: { content: [{ type: 'text', text: sanitizeOutput(out) }] },
-          }) + '\n');
-        } else {
-          process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } }) + '\n');
-        }
-      } catch (e) {
-        process.stdout.write(JSON.stringify({
-          jsonrpc: '2.0', id,
-          error: { code: -32000, message: sanitizeOutput(e?.message || e) },
-        }) + '\n');
-      }
+      const resp = await handleJsonRpcMessage(req, { waitForDecision: true, emitPendingIpc: true });
+      process.stdout.write(JSON.stringify(resp) + '\n');
     }
   });
 }
