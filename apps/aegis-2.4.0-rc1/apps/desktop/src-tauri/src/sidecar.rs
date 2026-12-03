@@ -86,6 +86,32 @@ pub fn spawn_sidecar(app: &AppHandle) -> Result<(), String> {
             if msg.get("event").and_then(|v| v.as_str()) == Some("ready") {
                 st.health.store(true, Ordering::SeqCst);
             }
+            if let Some(ev_name) = msg.get("event").and_then(|v| v.as_str()) {
+                if ev_name.starts_with("agent.") {
+                    let _ = app2.emit("agent-event", &msg);
+                    let pm = app2.state::<crate::presence::PresenceManager>();
+                    let p_state = match ev_name {
+                        "agent.run_started" | "agent.progress" | "agent.assistant_delta" => Some(crate::presence::SidekickPresence::Thinking),
+                        "agent.tool_started" | "agent.subagent_started" => Some(crate::presence::SidekickPresence::ToolRunning),
+                        "agent.approval_required" => Some(crate::presence::SidekickPresence::WaitingForUser),
+                        "agent.run_completed" | "agent.run_cancelled" => Some(crate::presence::SidekickPresence::Idle),
+                        "agent.run_failed" => Some(crate::presence::SidekickPresence::Error),
+                        _ => None,
+                    };
+                    if let Some(ps) = p_state {
+                        let snap = pm.set_presence(ps, None);
+                        let _ = app2.emit("presence-state", &snap);
+                    }
+                    if let Some(txt) = msg.get("data").and_then(|d| d.get("text").or_else(|| d.get("tool"))).and_then(|v| v.as_str()) {
+                        let b_kind = if ev_name == "agent.tool_started" { Some("tool".to_string()) } else { Some("thought".to_string()) };
+                        let snap = pm.set_bubble(b_kind, Some(txt.to_string()));
+                        let _ = app2.emit("presence-state", &snap);
+                    } else if matches!(ev_name, "agent.run_completed" | "agent.run_cancelled" | "agent.run_failed") {
+                        let snap = pm.set_bubble(None, None);
+                        let _ = app2.emit("presence-state", &snap);
+                    }
+                }
+            }
             let _ = app2.emit("sidecar-event", &msg);
         }
         let st = app2.state::<SidecarState>();

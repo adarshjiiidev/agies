@@ -1252,6 +1252,11 @@ export function App() {
   ]);
   const [activeCapture, setActiveCapture] = useState<{ capture_id: string; regions: unknown[]; highlights: unknown[] } | null>(null);
   const [audioEnv, setAudioEnv] = useState<{ pipewire_active: boolean; sources: Array<{ id: number; name: string; is_default: boolean }>; sinks: Array<{ id: number; name: string; is_default: boolean }>; stt_provider_status: string; tts_provider_status: string } | null>(null);
+  const [hermesCaps, setHermesCaps] = useState<{ hermes_running?: boolean; api_available?: boolean; model_configured?: boolean; agent_tools_enabled?: boolean; version?: string | null; toolsets?: string[]; skills?: string[] } | null>(null);
+  const [agentEvents, setAgentEvents] = useState<Array<{ event: string; id?: string; data?: { text?: string; tool?: string; error?: string; status?: string }; at?: number }>>([]);
+  const [streamingText, setStreamingText] = useState('');
+  const [pendingApproval, setPendingApproval] = useState<{ run_id: string; approval_id: string; tool?: string; reason?: string; resource?: string; risk?: string } | null>(null);
+  const [isSending, setIsSending] = useState(false);
 
   const tauriInvoke = (cmd: string, args: Record<string, unknown> = {}) => {
     const ti = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (c: string, a: Record<string, unknown>) => Promise<unknown> } }).__TAURI_INTERNALS__;
@@ -1264,6 +1269,16 @@ export function App() {
   useEffect(() => {
     if (nativeSurface !== 'compact') return;
     void tauriInvoke('audio_status').then((v) => setAudioEnv(v as typeof audioEnv)).catch(() => {});
+    void tauriInvoke('sidecar_call', { method: 'hermes.capabilities', params: {} })
+      .then((v) => setHermesCaps(v as typeof hermesCaps))
+      .catch(() => {});
+    void tauriInvoke('sidecar_call', { method: 'hermes.run_status', params: {} })
+      .then((v) => {
+        const st = v as { status?: string; events?: typeof agentEvents };
+        if (Array.isArray(st?.events) && st.events.length) setAgentEvents(st.events);
+        if (st?.status === 'running') setPopupState('THINKING');
+      })
+      .catch(() => {});
     const ti = (window as unknown as { __TAURI_INTERNALS__?: { transformCallback?: (cb: (e: { payload: unknown }) => void) => number } }).__TAURI_INTERNALS__;
     const listen = (window as unknown as { __TAURI__?: { event?: { listen: (ev: string, cb: (e: { payload: unknown }) => void) => Promise<() => void> } } }).__TAURI__?.event?.listen;
     if (!listen) {
@@ -1303,6 +1318,33 @@ export function App() {
         text: `Captured selected region on ${mon} (${w}×${h}, ${p?.regions_count ?? 0} OCR regions, id: ${p?.capture_id || 'unknown'}). Ask a question about it.`,
       }]);
     }).then((u) => unsubs.push(u));
+    void listen('agent-event', (ev) => {
+      const p = ev.payload as { event?: string; id?: string; data?: { run_id?: string; approval_id?: string; tool?: string; reason?: string; resource?: string; risk?: string; text?: string; delta?: string; error?: string } };
+      const name = p?.event || 'agent.progress';
+      setAgentEvents((prev) => [...prev.slice(-24), { event: name, id: p?.id, data: p?.data, at: Date.now() }]);
+      if (name === 'agent.assistant_delta' && p?.data?.delta) {
+        setStreamingText((prev) => prev + String(p.data?.delta || ''));
+      } else if (name === 'agent.approval_required' && p?.data?.approval_id) {
+        setPendingApproval({
+          run_id: String(p.data.run_id || ''),
+          approval_id: String(p.data.approval_id),
+          tool: p.data.tool,
+          reason: p.data.reason,
+          resource: p.data.resource,
+          risk: p.data.risk,
+        });
+      } else if (name === 'agent.approval_resolved') {
+        setPendingApproval(null);
+      } else if (name === 'agent.run_completed' || name === 'agent.run_cancelled') {
+        setStreamingText('');
+        setPopupState('IDLE');
+      } else if (name === 'agent.run_failed') {
+        setStreamingText('');
+        setPopupState('ERROR');
+      } else if (name === 'agent.run_started' || name === 'agent.tool_started' || name === 'agent.progress') {
+        setPopupState('THINKING');
+      }
+    }).then((u) => unsubs.push(u));
     return () => { unsubs.forEach((u) => u()); };
   }, [nativeSurface]);
 
@@ -1328,11 +1370,24 @@ export function App() {
 
     const sendMessage = async (rawText: string) => {
       const text = rawText.trim();
-      if (!text) return;
+      if (!text || isSending) return;
+      setIsSending(true);
       setPopupInput('');
+      setStreamingText('');
       appendMsg('user', text);
       setPopupState('THINKING');
       try {
+        if (hermesCaps?.hermes_running && hermesCaps?.model_configured) {
+          const hRes = await tauriInvoke('sidecar_call', {
+            method: 'hermes.run_submit',
+            params: { text, idempotency_key: `ui-${Date.now()}` },
+          }) as { ok?: boolean; reply?: string; status?: string; error?: string };
+          if (hRes?.ok) {
+            appendMsg('assistant', hRes.reply || 'Task completed.');
+            setPopupState(hRes.status === 'cancelled' ? 'INTERRUPTED' : 'IDLE');
+            return;
+          }
+        }
         let res = await tauriInvoke('sidecar_call', {
           method: 'converse',
           params: {
@@ -1371,6 +1426,8 @@ export function App() {
       } catch (e) {
         setPopupState('ERROR');
         appendMsg('assistant', `Conversation error: ${String(e)}`);
+      } finally {
+        setIsSending(false);
       }
     };
 
@@ -1399,11 +1456,23 @@ export function App() {
     };
 
     const interruptAll = async () => {
+      await tauriInvoke('sidecar_call', { method: 'hermes.run_stop', params: {} }).catch(() => {});
       await tauriInvoke('audio_stop_playback').catch(() => {});
       await tauriInvoke('screen_cancel').catch(() => {});
       setAudioRms(0);
+      setStreamingText('');
+      setPendingApproval(null);
       setPopupState('INTERRUPTED');
-      appendMsg('assistant', 'Interrupted.');
+      appendMsg('assistant', 'Stopped.');
+    };
+
+    const resolveApproval = async (decision: 'approve' | 'deny') => {
+      if (!pendingApproval) return;
+      await tauriInvoke('sidecar_call', {
+        method: 'hermes.run_approval',
+        params: { run_id: pendingApproval.run_id, approval_id: pendingApproval.approval_id, decision },
+      }).catch(() => {});
+      setPendingApproval(null);
     };
 
     const hideCompanion = () => { void tauriInvoke('hide_surface', { label: 'compact' }).catch(() => {}); };
@@ -1554,17 +1623,35 @@ export function App() {
         ) : popupTab === 'workspaces' ? (
           <div style={{ padding: 10, overflowY: 'auto', display: 'grid', gap: 6, fontSize: 11, alignContent: 'start' }}>
             <div className="j-card" style={{ padding: 8 }}>
-              <strong>Governed Projects ({popupProjects.length})</strong>
-              <div className="j-muted">{popupProjects.map((p) => p.name || p.id).join(', ') || 'None loaded'}</div>
+              <strong>Hermes Agent Work ({agentEvents.length} events)</strong>
+              {agentEvents.length === 0 ? (
+                <div className="j-muted">No active agent run. Ask Jarvis to inspect a repo, research, or run a task.</div>
+              ) : (
+                <div style={{ display: 'grid', gap: 3, marginTop: 4 }}>
+                  {agentEvents.slice(-8).map((ev, idx) => (
+                    <div key={`${ev.id || idx}`} className="j-muted" style={{ fontSize: 10 }}>
+                      [{ev.event.replace('agent.', '')}] {ev.data?.tool ? `${ev.data.tool}: ` : ''}{ev.data?.text || ev.data?.error || ev.data?.status || ''}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="j-card" style={{ padding: 8 }}>
-              <strong>Workspaces & Safety Policies</strong>
-              <div className="j-muted">Engineering · Research · Learning · Robotics: SIMULATED_ONLY_NOT_PHYSICAL · Finance: autoTradingAllowed=false · Omniswarm: {state.omniswarm.workforceSize} defined / 0 active</div>
+              <strong>Governed Projects ({popupProjects.length})</strong>
+              <div className="j-muted">{popupProjects.map((p) => p.name || p.id).join(', ') || 'None loaded'}</div>
               <button className="j-btn" style={{ marginTop: 6 }} onClick={openExpanded}>Open Full Workspaces</button>
             </div>
           </div>
         ) : popupTab === 'settings' ? (
           <div style={{ padding: 10, overflowY: 'auto', display: 'grid', gap: 6, fontSize: 11, alignContent: 'start' }}>
+            <div className="j-card" style={{ padding: 8 }}>
+              <strong>Hermes Runtime</strong>
+              <div className="j-muted">
+                Running: {hermesCaps?.hermes_running ? 'yes' : 'no'} · API: {hermesCaps?.api_available ? 'ready' : 'offline'} · Model: {hermesCaps?.model_configured ? 'configured' : 'not_configured'} · Tools: {hermesCaps?.agent_tools_enabled ? 'enabled' : 'none'}
+              </div>
+              {hermesCaps?.version && <div className="j-muted">Version: {hermesCaps.version}</div>}
+              <button className="j-btn" style={{ marginTop: 4 }} onClick={() => { void tauriInvoke('sidecar_call', { method: 'hermes.capabilities', params: {} }).then((v) => setHermesCaps(v as typeof hermesCaps)).catch(() => {}); }}>Refresh Hermes</button>
+            </div>
             <div className="j-card" style={{ padding: 8, display: 'grid', gap: 4 }}>
               <strong>Provider & SecretStore ({providerList.length})</strong>
               <div className="j-muted">{providerList.map((p) => `${p.id} (${p.enabled ? 'enabled' : 'disabled'}, key:${p.secret_present ? 'yes' : 'no'})`).join(' · ') || 'No providers configured'}</div>
@@ -1606,6 +1693,22 @@ export function App() {
                 {m.evidence && <div className="j-muted" style={{ fontSize: 10, marginTop: 2 }}>{m.evidence}</div>}
               </div>
             ))}
+            {streamingText && (
+              <div className="j-card" style={{ padding: '6px 8px', borderColor: 'var(--accent)' }}>
+                <div className="j-kicker" style={{ fontSize: 10 }}>JARVIS (STREAMING)</div>
+                <div style={{ fontSize: 12, whiteSpace: 'pre-wrap' }}>{streamingText}</div>
+              </div>
+            )}
+            {pendingApproval && (
+              <div className="j-card" style={{ padding: 8, borderColor: 'var(--warning)' }}>
+                <div className="j-kicker" style={{ fontSize: 10 }}>APPROVAL REQUIRED · {pendingApproval.tool || 'action'}</div>
+                <div style={{ fontSize: 11 }}>{pendingApproval.reason || pendingApproval.resource || 'Approve requested operation?'}</div>
+                <div className="j-row" style={{ gap: 6, marginTop: 6 }}>
+                  <button className="j-btn" onClick={() => void resolveApproval('approve')}>Approve Once</button>
+                  <button className="j-btn" onClick={() => void resolveApproval('deny')}>Deny</button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1619,7 +1722,7 @@ export function App() {
             onChange={(e) => setPopupInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') void sendMessage(popupInput); }}
           />
-          <button className="j-btn" onClick={() => void sendMessage(popupInput)} disabled={!popupInput.trim()}>Send</button>
+          <button className="j-btn" onClick={() => void sendMessage(popupInput)} disabled={!popupInput.trim() || isSending}>Send</button>
           <button
             className="j-btn"
             onPointerDown={() => void startMic()}

@@ -13,10 +13,14 @@ import { analyzeScreenWithOcrFallback } from './screen_vision.mjs';
 import { ConversationEngine } from './conversation.mjs';
 import { speechStatus } from './speech.mjs';
 import { SecondBrainAdapter } from './second_brain.mjs';
+import { HermesClient, sanitizeAgentText } from './hermes_client.mjs';
+import { MCP_TOOLS, executeMcpTool } from './aegis-mcp-bridge.mjs';
 
 const mcp = new McpSupervisor([]);
 const secondBrain = new SecondBrainAdapter(httpJson);
 const conversation = new ConversationEngine(secondBrain);
+const hermes = new HermesClient({ emitEvent: (ev) => emit(ev) });
+const activeHermesRun = { run_id: null, session_id: null, status: 'idle', controller: null, events: [] };
 
 const API = (process.env.AEGIS_API_URL || 'http://127.0.0.1:8770').replace(/\/$/, '');
 const DATA = process.env.AEGIS_DATA_DIR || path.resolve(process.cwd(), '../../../..', '.aegis');
@@ -235,6 +239,105 @@ async function handleRequest(msg) {
       case 'agents.list':
         result = await secondBrain.agents();
         break;
+      case 'mcp.bridge_list':
+        result = { ok: true, tools: MCP_TOOLS };
+        break;
+      case 'mcp.bridge_call': {
+        const t = MCP_TOOLS.find((x) => x.name === params.name);
+        if (!t) throw new Error('unknown_mcp_tool');
+        if (t.policy === 'ASK' && params.approved !== true) {
+          result = { ok: false, error: 'approval_required', policy: 'ASK', tool: t.name };
+        } else {
+          result = await executeMcpTool(t.name, params.arguments || {});
+        }
+        break;
+      }
+      case 'hermes.capabilities':
+        result = await hermes.capabilities();
+        break;
+      case 'hermes.run_status': {
+        const rid = params.run_id || activeHermesRun.run_id;
+        if (!rid) {
+          result = { ok: true, run_id: null, status: 'idle', events: [] };
+        } else {
+          const remote = await hermes.getRun(rid).catch(() => ({ ok: false }));
+          result = { ok: true, run_id: rid, session_id: activeHermesRun.session_id, status: remote.status || activeHermesRun.status, events: activeHermesRun.events.slice(-30), remote };
+        }
+        break;
+      }
+      case 'hermes.run_stop': {
+        const rid = params.run_id || activeHermesRun.run_id;
+        if (activeHermesRun.controller) activeHermesRun.controller.abort();
+        if (!rid) {
+          activeHermesRun.status = 'cancelled';
+          result = { ok: true, status: 'cancelled' };
+        } else {
+          result = await hermes.stopRun(rid);
+          if (result.ok) activeHermesRun.status = 'cancelled';
+          emit({ event: 'agent.run_cancelled', data: { run_id: rid } });
+        }
+        break;
+      }
+      case 'hermes.run_approval':
+        result = await hermes.resolveApproval(params.run_id || activeHermesRun.run_id, params.approval_id, params.decision);
+        emit({ event: 'agent.approval_resolved', data: { run_id: params.run_id || activeHermesRun.run_id, approval_id: params.approval_id, decision: params.decision } });
+        break;
+      case 'hermes.run_submit': {
+        const sub = await hermes.submitRun({
+          sessionId: params.session_id || activeHermesRun.session_id,
+          message: params.text || params.message,
+          model: params.model || null,
+          idempotencyKey: params.idempotency_key || null,
+        });
+        if (!sub.ok) {
+          emit({ event: 'agent.provider_unavailable', data: { error: sub.error || 'hermes_unavailable' } });
+          result = sub;
+          break;
+        }
+        activeHermesRun.run_id = sub.run_id;
+        activeHermesRun.session_id = sub.session_id;
+        activeHermesRun.status = sub.status || 'running';
+        activeHermesRun.events = [];
+        activeHermesRun.controller = new AbortController();
+        emit({ event: 'agent.run_started', data: { run_id: sub.run_id, session_id: sub.session_id } });
+        let replyText = '';
+        try {
+          await hermes.streamRunEvents(sub.run_id, (ev) => {
+            const innerEv = typeof ev.data === 'object' && ev.data?.event ? String(ev.data.event) : '';
+            const mapped = innerEv === 'tool.started' ? 'agent.tool_started'
+              : innerEv === 'tool.completed' ? 'agent.tool_completed'
+              : innerEv === 'tool.failed' ? 'agent.tool_failed'
+              : innerEv === 'message.delta' ? 'agent.assistant_delta'
+              : innerEv === 'approval.required' ? 'agent.approval_required'
+              : innerEv === 'run.completed' ? 'agent.run_completed'
+              : innerEv === 'run.failed' ? 'agent.run_failed'
+              : innerEv === 'run.cancelled' ? 'agent.run_cancelled'
+              : (ev.event && ev.event.startsWith('agent.') ? ev.event : `agent.${innerEv || ev.event || 'progress'}`);
+            const safeData = { ...(typeof ev.data === 'object' && ev.data ? ev.data : { text: sanitizeAgentText(ev.data) }), run_id: sub.run_id };
+            if (safeData.text) safeData.text = sanitizeAgentText(safeData.text);
+            if (safeData.delta) {
+              safeData.delta = sanitizeAgentText(safeData.delta);
+              replyText += safeData.delta;
+            }
+            if (safeData.output && !replyText) replyText = sanitizeAgentText(safeData.output);
+            if (safeData.reply) replyText = sanitizeAgentText(safeData.reply);
+            activeHermesRun.events.push({ event: mapped, id: ev.id, data: safeData, at: Date.now() });
+            if (activeHermesRun.events.length > 60) activeHermesRun.events.shift();
+            emit({ event: mapped, id: ev.id, data: safeData });
+          }, activeHermesRun.controller.signal);
+          activeHermesRun.status = 'completed';
+          emit({ event: 'agent.run_completed', data: { run_id: sub.run_id, reply: replyText } });
+        } catch (se) {
+          if (activeHermesRun.controller.signal.aborted) {
+            activeHermesRun.status = 'cancelled';
+          } else {
+            activeHermesRun.status = 'failed';
+            emit({ event: 'agent.run_failed', data: { run_id: sub.run_id, error: sanitizeAgentText(se?.message || se) } });
+          }
+        }
+        result = { ok: true, run_id: sub.run_id, session_id: sub.session_id, status: activeHermesRun.status, reply: replyText, events: activeHermesRun.events };
+        break;
+      }
       default: throw new Error(`method '${method}' is not in the allowlist`);
     }
     emit({ type: 'response', id, correlation_id: correlationId, ok: true, result });

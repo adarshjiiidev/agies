@@ -53,7 +53,9 @@
       "../sidecar/screen_vision.mjs": "sidecar/screen_vision.mjs",
       "../sidecar/conversation.mjs": "sidecar/conversation.mjs",
       "../sidecar/speech.mjs": "sidecar/speech.mjs",
-      "../sidecar/second_brain.mjs": "sidecar/second_brain.mjs"
+      "../sidecar/second_brain.mjs": "sidecar/second_brain.mjs",
+      "../sidecar/hermes_client.mjs": "sidecar/hermes_client.mjs",
+      "../sidecar/aegis-mcp-bridge.mjs": "sidecar/aegis-mcp-bridge.mjs"
     }
   }
 }

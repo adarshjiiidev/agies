@@ -102,13 +102,14 @@ def create_app() -> FastAPI:
         Root("aegis-data", DATA_DIR, writable=True),
     ])
 
-    from .routers import agents_r, auth_router, chat, learning_r, memory_r, pentagi_r, projects_r, providers_r, system, tasks_r, tools
+    from .routers import agents_r, auth_router, chat, hermes_r, learning_r, memory_r, pentagi_r, projects_r, providers_r, system, tasks_r, tools
     app.include_router(auth_router.router, prefix="/api/v1")
     app.include_router(system.router, prefix="/api/v1")
     app.include_router(tools.router, prefix="/api/v1")
     app.include_router(memory_r.router, prefix="/api/v1")
     app.include_router(providers_r.router, prefix="/api/v1")
     app.include_router(chat.router, prefix="/api/v1")
+    app.include_router(hermes_r.router, prefix="/api/v1")
     app.include_router(tasks_r.router, prefix="/api/v1")
     app.include_router(pentagi_r.router, prefix="/api/v1")
     app.include_router(projects_r.router, prefix="/api/v1")

@@ -324,11 +324,12 @@ fn screen_cancel(app: AppHandle) {
 
 #[tauri::command]
 fn sidecar_call(app: AppHandle, method: String, params: Value) -> Result<Value, String> {
-    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel" | "mcp/list" | "screen.status" | "screen.analyze" | "screen.find" | "screen.cancel" | "converse" | "converse.history" | "converse.clear" | "chat.sessions" | "chat.restore" | "speech.status" | "memory.list" | "memory.remember" | "memory.approve" | "memory.reject" | "memory.correct" | "memory.forget" | "providers.list" | "providers.upsert" | "providers.set_secret" | "providers.health" | "providers.models" | "projects.list" | "agents.list") {
+    if !matches!(method.as_str(), "health" | "tools/list" | "tools/call" | "context" | "cancel" | "mcp/list" | "mcp.bridge_list" | "mcp.bridge_call" | "screen.status" | "screen.analyze" | "screen.find" | "screen.cancel" | "converse" | "converse.history" | "converse.clear" | "chat.sessions" | "chat.restore" | "speech.status" | "memory.list" | "memory.remember" | "memory.approve" | "memory.reject" | "memory.correct" | "memory.forget" | "providers.list" | "providers.upsert" | "providers.set_secret" | "providers.health" | "providers.models" | "projects.list" | "agents.list" | "hermes.capabilities" | "hermes.run_submit" | "hermes.run_status" | "hermes.run_stop" | "hermes.run_approval" | "hermes.sessions") {
         return Err(format!("method '{method}' is not in the narrow sidecar allowlist"));
     }
     audit_native("native.sidecar_call", json!({"method":method,"no_content":true}));
-    sidecar::send_request(&app, &method, params, sidecar::REQUEST_TIMEOUT)
+    let timeout = if method == "hermes.run_submit" { Duration::from_secs(90) } else { sidecar::REQUEST_TIMEOUT };
+    sidecar::send_request(&app, &method, params, timeout)
 }
 
 #[tauri::command]
